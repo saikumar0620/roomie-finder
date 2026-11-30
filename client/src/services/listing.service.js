@@ -63,6 +63,11 @@ export const requestVisit = async (id, visitDate, note = "") => {
   return data;
 };
 
+export const getListingAiInsights = async (id) => {
+  const { data } = await api.get(`/listings/${id}/ai-insights`);
+  return data.insights;
+};
+
 export const getListings = async ({ pageParam = 1, filters = {} }) => {
   const params = {
     page: pageParam || 1,
@@ -76,6 +81,7 @@ export const getListings = async ({ pageParam = 1, filters = {} }) => {
   if (filters.amenities?.length) {
     params.amenities = filters.amenities.join(",");
   }
+  if (filters.verifiedOnly) params.verifiedOnly = filters.verifiedOnly;
   if (filters.lat !== undefined && filters.lng !== undefined) {
     params.lat = filters.lat;
     params.lng = filters.lng;

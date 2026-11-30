@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { getListingById, getFilePreview, reportListing, requestVisit } from "../services/listing.service";
+import { getListingById, getFilePreview, reportListing, requestVisit, getListingAiInsights } from "../services/listing.service";
 import FavoriteButton from "../components/FavoriteButton";
 import { getOrCreateConversation } from "../services/chat.service";
 import { useAuthStore } from "../store/useAuthStore";
@@ -28,6 +28,33 @@ export default function ListingDetails() {
   const [visitDate, setVisitDate] = useState("");
   const [visitNote, setVisitNote] = useState("");
   const [requestingVisit, setRequestingVisit] = useState(false);
+  const [aiInsights, setAiInsights] = useState(null);
+  const [loadingAi, setLoadingAi] = useState(false);
+
+  const handleRunAiCheck = async () => {
+    setLoadingAi(true);
+    try {
+      const res = await getListingAiInsights(id);
+      setAiInsights(res);
+    } catch (err) {
+      toast.error(err?.message || "Could not analyze listing right now");
+    } finally {
+      setLoadingAi(false);
+    }
+  };
+
+  const handleAskQuestion = async (question) => {
+    if (!user) {
+      navigate("/login");
+      return;
+    }
+    try {
+      const convo = await getOrCreateConversation(user.$id, data.userId, id);
+      navigate(`/chat/${convo.$id}?prefill=${encodeURIComponent(question)}`);
+    } catch {
+      toast.error("Could not open chat");
+    }
+  };
 
   const handleVisitSubmit = async (e) => {
     e.preventDefault();
@@ -187,6 +214,100 @@ export default function ListingDetails() {
             <h2 style={{ fontSize: "1.0625rem", margin: "12px 0 8px" }}>About this place</h2>
             <p style={{ color: "var(--tx2)", lineHeight: 1.7, margin: 0, fontSize: "0.9375rem", whiteSpace: "pre-wrap" }}>{data.description}</p>
           </>
+        )}
+      </div>
+
+      {/* AI Deal & Hidden-Cost Analyzer */}
+      <div
+        className="mb-6 p-5 sm:p-6 rounded-2xl border"
+        style={{ background: "var(--sur)", borderColor: "var(--bdr)" }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base sm:text-lg font-bold m-0 flex items-center gap-2">
+              ✨ AI Deal &amp; Hidden-Cost Check
+            </h2>
+            <p className="text-xs sm:text-sm m-0 mt-1" style={{ color: "var(--tx2)" }}>
+              Compares this rent against local rooms in our database and spots missing utilities.
+            </p>
+          </div>
+          {!aiInsights && (
+            <button
+              type="button"
+              onClick={handleRunAiCheck}
+              disabled={loadingAi}
+              className="btn btn-p text-xs sm:text-sm py-2 px-4"
+            >
+              {loadingAi ? "Analyzing..." : "✨ Analyze Deal"}
+            </button>
+          )}
+        </div>
+
+        {aiInsights && (
+          <div className="mt-4 pt-4 border-t flex flex-col gap-3" style={{ borderColor: "var(--bdr)" }}>
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className="text-xs font-bold px-3 py-1 rounded-full"
+                style={{
+                  background:
+                    aiInsights.priceVerdict === "Great Deal"
+                      ? "rgba(16,185,129,0.14)"
+                      : aiInsights.priceVerdict === "Above Average"
+                      ? "rgba(245,158,11,0.16)"
+                      : "var(--p-l)",
+                  color:
+                    aiInsights.priceVerdict === "Great Deal"
+                      ? "#059669"
+                      : aiInsights.priceVerdict === "Above Average"
+                      ? "#d97706"
+                      : "var(--p)",
+                }}
+              >
+                {aiInsights.priceVerdict}
+              </span>
+              <span className="text-sm" style={{ color: "var(--tx)" }}>
+                {aiInsights.summary}
+              </span>
+            </div>
+
+            {aiInsights.hiddenCostAlerts?.length > 0 && (
+              <div className="p-3.5 rounded-xl" style={{ background: "var(--sur2)" }}>
+                <div className="text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: "var(--tx2)" }}>
+                  Hidden Cost Alerts
+                </div>
+                <ul className="m-0 pl-4 text-xs sm:text-sm space-y-1" style={{ color: "var(--tx2)" }}>
+                  {aiInsights.hiddenCostAlerts.map((alert, idx) => (
+                    <li key={idx}>{alert}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {aiInsights.smartQuestions?.length > 0 && user?.$id !== data.userId && (
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: "var(--tx2)" }}>
+                  1-Tap Questions to Ask Host
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {aiInsights.smartQuestions.map((q, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => handleAskQuestion(q)}
+                      className="text-left text-xs px-3 py-1.5 rounded-xl border cursor-pointer transition-colors"
+                      style={{
+                        background: "var(--sur2)",
+                        color: "var(--tx)",
+                        borderColor: "var(--bdr)",
+                      }}
+                    >
+                      💬 {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         )}
       </div>
 

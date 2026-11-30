@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getRoommatesWanted, getProfile } from "../services/profile.service";
+import toast from "react-hot-toast";
+import { getRoommatesWanted, getProfile, getMatchInsight } from "../services/profile.service";
 import { getFilePreview } from "../services/listing.service";
 import { useAuthStore } from "../store/useAuthStore";
 import { useNavigate } from "react-router-dom";
@@ -10,6 +11,8 @@ export default function Roommates() {
   const { user } = useAuthStore();
   const navigate = useNavigate();
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [aiInsightsMap, setAiInsightsMap] = useState({});
+  const [loadingFitFor, setLoadingFitFor] = useState(null);
 
   const { data: profiles = [], isLoading } = useQuery({
     queryKey: ["roommates", verifiedOnly],
@@ -36,13 +39,26 @@ export default function Roommates() {
     return Math.round((intersection / union) * 100);
   };
 
-  const handleContact = async (targetUserId) => {
+  const handleContact = async (targetUserId, prefill = "") => {
     if (!user) { navigate("/login"); return; }
     try {
       const convo = await getOrCreateConversation(user.$id, targetUserId, "general");
-      navigate(`/chat/${convo.$id}`);
+      navigate(prefill ? `/chat/${convo.$id}?prefill=${encodeURIComponent(prefill)}` : `/chat/${convo.$id}`);
     } catch {
       // Contact failed silently — user stays on page
+    }
+  };
+
+  const handleAnalyzeFit = async (targetUserId) => {
+    if (!user) { navigate("/login"); return; }
+    setLoadingFitFor(targetUserId);
+    try {
+      const insight = await getMatchInsight(targetUserId);
+      setAiInsightsMap((prev) => ({ ...prev, [targetUserId]: insight }));
+    } catch (err) {
+      toast.error(err?.message || "Could not analyze compatibility");
+    } finally {
+      setLoadingFitFor(null);
     }
   };
 
@@ -186,26 +202,63 @@ export default function Roommates() {
                   )}
                 </div>
 
-                <div style={{ display: "flex", gap: 8 }}>
+                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                   {user?.$id !== prof.userId ? (
-                    <button 
-                      onClick={() => handleContact(prof.userId)} 
-                      style={{ 
-                        width: 40, height: 40, borderRadius: "50%", border: "none", 
-                        background: "linear-gradient(135deg, var(--p), var(--sec))", color: "#fff", 
-                        display: "flex", alignItems: "center", justifyContent: "center",
-                        cursor: "pointer", boxShadow: "0 4px 12px var(--p-glow)", transition: "transform 0.2s"
-                      }}
-                      onMouseEnter={e => e.currentTarget.style.transform = "scale(1.05)"}
-                      onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}
-                    >
-                      💬
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleAnalyzeFit(prof.userId)}
+                        disabled={loadingFitFor === prof.userId}
+                        className="btn btn-o text-xs py-1.5 px-3"
+                      >
+                        {loadingFitFor === prof.userId ? "..." : "✨ AI Fit"}
+                      </button>
+                      <button
+                        onClick={() => handleContact(prof.userId)}
+                        style={{
+                          width: 40, height: 40, borderRadius: "50%", border: "none",
+                          background: "linear-gradient(135deg, var(--p), var(--sec))", color: "#fff",
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                          cursor: "pointer", boxShadow: "0 4px 12px var(--p-glow)", transition: "transform 0.2s"
+                        }}
+                        onMouseEnter={e => e.currentTarget.style.transform = "scale(1.05)"}
+                        onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}
+                      >
+                        💬
+                      </button>
+                    </>
                   ) : (
                     <div style={{ fontSize: "0.8125rem", color: "var(--tx3)", fontWeight: 500, padding: "8px 0" }}>This is you</div>
                   )}
                 </div>
               </div>
+
+              {aiInsightsMap[prof.userId] && (
+                <div className="p-4 border-t text-xs flex flex-col gap-2" style={{ borderColor: "var(--bdr)", background: "var(--sur)" }}>
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold" style={{ color: "var(--p)" }}>
+                      ✨ {aiInsightsMap[prof.userId].score}% Living Fit
+                    </span>
+                  </div>
+                  <ul className="m-0 pl-4 space-y-0.5" style={{ color: "var(--tx)" }}>
+                    {aiInsightsMap[prof.userId].sharedStrengths?.map((s, i) => (
+                      <li key={i}>{s}</li>
+                    ))}
+                  </ul>
+                  <p className="m-0" style={{ color: "var(--tx2)" }}>
+                    <strong>Note:</strong> {aiInsightsMap[prof.userId].frictionPoint}
+                  </p>
+                  {aiInsightsMap[prof.userId].icebreaker && (
+                    <button
+                      type="button"
+                      onClick={() => handleContact(prof.userId, aiInsightsMap[prof.userId].icebreaker)}
+                      className="btn btn-p text-xs py-1.5 px-3 w-full justify-center mt-1"
+                    >
+                      💬 Send AI Icebreaker
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           );})}
       </div>

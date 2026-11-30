@@ -39,3 +39,8 @@ export const getRoommatesWanted = async (verifiedOnly = false) => {
   });
   return data.profiles;
 };
+
+export const getMatchInsight = async (targetUserId) => {
+  const { data } = await api.post("/profiles/match-insight", { targetUserId });
+  return data.insight;
+};

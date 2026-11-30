@@ -7,6 +7,7 @@ import { buildPaginationMeta, parsePagination } from "../utils/pagination.js";
 import { serializeListing } from "../utils/serializers.js";
 import { queryNearbyListings } from "./listings/nearbyQuery.js";
 import visitReportRoutes from "./listings/visitReport.routes.js";
+import aiInsightsRoutes from "./listings/aiInsights.routes.js";
 
 const router = Router();
 
@@ -202,6 +203,7 @@ router.post(
 );
 
 router.use(visitReportRoutes);
+router.use(aiInsightsRoutes);
 
 router.patch(
   "/:id",
@@ -217,7 +219,11 @@ router.patch(
 
     const updated = await prisma.listing.update({
       where: { id: req.params.id },
-      data,
+      data: {
+        ...data,
+        aiInsights: null,
+        aiAnalyzedAt: null,
+      },
     });
     res.json({ listing: serializeListing(updated) });
   })

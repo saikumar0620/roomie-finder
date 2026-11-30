@@ -16,6 +16,10 @@ export const env = {
     apiKey: (process.env.CLOUDINARY_API_KEY || "").trim(),
     apiSecret: (process.env.CLOUDINARY_API_SECRET || "").trim(),
   },
+  gemini: {
+    apiKey: (process.env.GEMINI_API_KEY || "").trim(),
+    model: (process.env.GEMINI_MODEL || "gemini-2.5-flash").trim(),
+  },
   email: {
     brevoApiKey: (process.env.BREVO_API_KEY || "").trim(),
     senderEmail: (process.env.BREVO_SENDER_EMAIL || process.env.SMTP_USER || "").trim(),

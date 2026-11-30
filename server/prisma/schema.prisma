@@ -71,9 +71,11 @@ model Listing {
   description String   @default("")
   preferences String   @default("")
   amenities   String[] @default([])
-  images      String[] @default([])
-  isAvailable Boolean  @default(true) @map("is_available")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  images       String[]  @default([])
+  isAvailable  Boolean   @default(true) @map("is_available")
+  aiInsights   Json?     @map("ai_insights")
+  aiAnalyzedAt DateTime? @map("ai_analyzed_at") @db.Timestamptz
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -328,4 +330,16 @@ model EmailVerification {
 
   @@index([userId], map: "idx_email_verifications_user")
   @@map("email_verifications")
+}
+
+model MatchInsight {
+  id        String   @id @default(uuid()) @db.Uuid
+  user1Id   String   @map("user1_id") @db.Uuid
+  user2Id   String   @map("user2_id") @db.Uuid
+  score     Int
+  insights  Json
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([user1Id, user2Id], map: "uq_match_insights_pair")
+  @@map("match_insights")
 }

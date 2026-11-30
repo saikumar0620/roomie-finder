@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useMessages } from "../hooks/useMessages";
 import { useState, useRef, useEffect } from "react";
 import { sendMessage, getUserConversations, markConversationRead } from "../services/chat.service";
@@ -10,10 +10,11 @@ import { useOnlineUsers, useTypingIndicator } from "../hooks/useChatPresence";
 
 export default function Chat() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const { user } = useAuthStore();
   const queryClient = useQueryClient();
   const { data: messages = [] } = useMessages(id);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(() => searchParams.get("prefill") || "");
   const [sending, setSending] = useState(false);
   const bottomRef = useRef(null);
 

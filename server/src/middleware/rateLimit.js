@@ -42,3 +42,10 @@ export const messageLimiter = createLimiter({
   limit: 60,
   message: "You are sending messages too quickly. Please wait a moment.",
 });
+
+// AI analysis protection: 30 requests per 15 minutes
+export const aiLimiter = createLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  message: "AI analysis limit reached. Please try again in a few minutes.",
+});
