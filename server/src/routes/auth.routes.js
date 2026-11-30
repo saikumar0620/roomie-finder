@@ -124,9 +124,32 @@ router.delete(
   "/me",
   requireAuth,
   asyncHandler(async (req, res) => {
-    await prisma.user.delete({
-      where: { id: req.user.id },
-    });
+    const userId = req.user.id;
+    // Cascade delete related data in a transaction for safety
+    await prisma.$transaction([
+      // Sessions
+      prisma.session.deleteMany({ where: { userId } }),
+      // Profile (will be deleted via cascade, but explicit for clarity)
+      prisma.profile.deleteMany({ where: { userId } }),
+      // Listings and their related data (cascade defined in schema)
+      prisma.listing.deleteMany({ where: { userId } }),
+      // Expenses created by the user
+      prisma.expense.deleteMany({ where: { createdBy: userId } }),
+      // Expense shares where user is participant
+      prisma.expenseShare.deleteMany({ where: { userId } }),
+      // Chores assigned to the user (set assignedTo to null via cascade)
+      prisma.chore.updateMany({ where: { assignedTo: userId }, data: { assignedTo: null } }),
+      // Room invites sent by the user
+      prisma.roomInvite.deleteMany({ where: { inviterId: userId } }),
+      // Room invites received by the user
+      prisma.roomInvite.deleteMany({ where: { inviteeId: userId } }),
+      // Password resets
+      prisma.passwordReset.deleteMany({ where: { userId } }),
+      // Email verifications
+      prisma.emailVerification.deleteMany({ where: { userId } }),
+      // Finally delete the user
+      prisma.user.delete({ where: { id: userId } }),
+    ]);
     res.clearCookie("token");
     res.json({ ok: true, message: "Account deleted successfully." });
   })

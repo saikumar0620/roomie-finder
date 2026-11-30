@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useListings } from "../hooks/useListings";
 import { useAuthStore } from "../store/useAuthStore";
@@ -8,7 +9,18 @@ import ListingSkeleton from "../components/ListingSkeleton";
 
 export default function Home() {
   const { user } = useAuthStore();
-  const [filters, setFilters] = useState({});
+  const [searchParams] = useSearchParams();
+  const [filters, setFilters] = useState(() => {
+    const loc = searchParams.get("location");
+    return loc ? { location: loc } : {};
+  });
+
+  useEffect(() => {
+    const loc = searchParams.get("location");
+    if (loc) {
+      setFilters((prev) => ({ ...prev, location: loc }));
+    }
+  }, [searchParams]);
   const [locatingNearby, setLocatingNearby] = useState(false);
   const { data, isLoading, isError, error, fetchNextPage, hasNextPage, isFetchingNextPage } = useListings(filters);
 
