@@ -10,12 +10,14 @@ import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { getProfile } from "../services/profile.service";
 import { getFilePreview } from "../services/listing.service";
 import { sendVerificationCode, verifyEmailCode } from "../services/auth.service";
+import { useUserRooms } from "../hooks/useExpenses";
 
 export default function Profile() {
   const { user, checkAuth, deleteUserAccount } = useAuthStore();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: listings = [], refetch } = useUserListings();
+  const { data: rooms = [] } = useUserRooms(!!user);
   const { data: favoriteListings = [] } = useFavoriteListings();
   const { removeFavorite, favorites } = useFavorites();
   const [activeTab, setActiveTab] = useState("listings");
@@ -23,6 +25,7 @@ export default function Profile() {
   const [deleteId, setDeleteId] = useState(null);
   const [showDeleteAccount, setShowDeleteAccount] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [qrItem, setQrItem] = useState(null);
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState("");
   const [verifying, setVerifying] = useState(false);
@@ -216,13 +219,38 @@ export default function Profile() {
             </div>
           </div>
 
-          <div className="flex flex-row sm:flex-col gap-2.5 w-full sm:w-auto shrink-0">
+          <div className="flex flex-row sm:flex-col gap-2.5 w-full sm:w-auto shrink-0 flex-wrap">
             <Link to="/profile/edit" className="btn btn-o flex-1 sm:flex-initial justify-center whitespace-nowrap" style={{ textDecoration: "none" }}>
               Edit Profile
             </Link>
             <Link to="/create" className="btn btn-p flex-1 sm:flex-initial justify-center whitespace-nowrap" style={{ textDecoration: "none" }}>
               + Post Room
             </Link>
+            {(listings.length > 0 || rooms.length > 0) && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (listings.length > 0) {
+                    const first = listings[0];
+                    setQrItem({
+                      title: first.title,
+                      subtitle: "Scan to explore room details",
+                      url: `${window.location.origin}/listing/${first.$id}`,
+                    });
+                  } else {
+                    const firstRoom = rooms[0];
+                    setQrItem({
+                      title: `Join "${firstRoom.name}"`,
+                      subtitle: `Scan to join expense room (${firstRoom.inviteCode})`,
+                      url: `${window.location.origin}/expenses?inviteCode=${firstRoom.inviteCode}`,
+                    });
+                  }
+                }}
+                className="btn btn-o flex-1 sm:flex-initial justify-center whitespace-nowrap"
+              >
+                📲 Share QR
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -296,10 +324,24 @@ export default function Profile() {
                     </p>
                   </div>
                   <div className="divider" style={{ margin: 0 }} />
-                  <div style={{ padding: "12px 20px 16px", display: "flex", gap: 10 }}>
+                  <div style={{ padding: "12px 20px 16px", display: "flex", gap: 8 }}>
                     <Link to={`/edit/${l.$id}`} className="btn btn-o" style={{ textDecoration: "none", flex: 1, justifyContent: "center" }}>
                       Edit
                     </Link>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setQrItem({
+                          title: l.title,
+                          subtitle: "Scan to explore room details",
+                          url: `${window.location.origin}/listing/${l.$id}`,
+                        })
+                      }
+                      className="btn btn-o px-3"
+                      title="Show room QR code"
+                    >
+                      📲 QR
+                    </button>
                     <button
                       onClick={() => handleDeleteClick(l.$id)}
                       disabled={loadingId === l.$id}
@@ -470,6 +512,95 @@ export default function Profile() {
                 onClick={handleDeleteAccount}
               >
                 {deletingAccount ? "Deleting..." : "Yes, Delete Account"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {qrItem && (
+        <div
+          onClick={() => setQrItem(null)}
+          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6"
+          style={{ background: "rgba(0,0,0,0.5)", backdropFilter: "blur(4px)" }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="fade-up w-full sm:w-[400px] rounded-t-3xl sm:rounded-2xl text-center px-6 pt-4 sm:pt-7"
+            style={{
+              background: "var(--sur)",
+              border: "1px solid var(--bdr)",
+              boxShadow: "var(--sh3)",
+              paddingBottom: "calc(24px + env(safe-area-inset-bottom, 0px))",
+            }}
+          >
+            <div className="sm:hidden w-10 h-1 rounded-full mx-auto mb-4" style={{ background: "var(--bdr)" }} />
+            <h3 className="text-lg font-bold m-0 mb-1">{qrItem.title}</h3>
+            <p className="text-xs mb-4" style={{ color: "var(--tx2)" }}>
+              {qrItem.subtitle}
+            </p>
+            {(listings.length > 1 || rooms.length > 0) && (
+              <select
+                className="inp text-xs py-2 mb-4"
+                value={qrItem.url}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  const matchListing = listings.find((l) => `${window.location.origin}/listing/${l.$id}` === val);
+                  if (matchListing) {
+                    setQrItem({
+                      title: matchListing.title,
+                      subtitle: "Scan to explore room details",
+                      url: val,
+                    });
+                    return;
+                  }
+                  const matchRoom = rooms.find((r) => `${window.location.origin}/expenses?inviteCode=${r.inviteCode}` === val);
+                  if (matchRoom) {
+                    setQrItem({
+                      title: `Join "${matchRoom.name}"`,
+                      subtitle: `Scan to join expense room (${matchRoom.inviteCode})`,
+                      url: val,
+                    });
+                  }
+                }}
+              >
+                {listings.map((l) => (
+                  <option key={l.$id} value={`${window.location.origin}/listing/${l.$id}`}>
+                    🏠 Room: {l.title}
+                  </option>
+                ))}
+                {rooms.map((r) => (
+                  <option key={r.id} value={`${window.location.origin}/expenses?inviteCode=${r.inviteCode}`}>
+                    💰 Join Expense Room: {r.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <div className="flex justify-center mb-4">
+              <img
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=210x210&data=${encodeURIComponent(qrItem.url)}`}
+                alt="Share QR Code"
+                className="rounded-xl border p-2 bg-white"
+                style={{ width: 204, height: 204, borderColor: "var(--bdr)" }}
+              />
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(qrItem.url);
+                  toast.success("Link copied!");
+                }}
+                className="btn btn-p flex-1 justify-center text-sm py-2.5"
+              >
+                📋 Copy Link
+              </button>
+              <button
+                type="button"
+                onClick={() => setQrItem(null)}
+                className="btn btn-o text-sm py-2.5 px-4"
+              >
+                Close
               </button>
             </div>
           </div>

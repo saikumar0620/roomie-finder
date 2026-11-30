@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../../store/useAuthStore';
-import { acceptInviteByToken } from '../../services/expense.service';
+import { acceptInviteByToken, joinRoomByCode } from '../../services/expense.service';
 import {
   useUserRooms,
   useRoomDashboard,
@@ -30,6 +30,7 @@ export default function ExpenseDashboard() {
   const [joinCode, setJoinCode] = useState('');
   const [showJoinRoom, setShowJoinRoom] = useState(false);
   const [memberEmail, setMemberEmail] = useState('');
+  const [showRoomQr, setShowRoomQr] = useState(false);
 
   const { data: rooms = [], isLoading: isLoadingRooms } = useUserRooms(!!user);
   const { data: pendingInvites = [] } = usePendingInvites(!!user);
@@ -61,6 +62,25 @@ export default function ExpenseDashboard() {
       })
       .finally(() => {
         searchParams.delete('inviteToken');
+        setSearchParams(searchParams, { replace: true });
+      });
+  }, [user, searchParams, setSearchParams, queryClient]);
+
+  useEffect(() => {
+    const inviteCode = searchParams.get('inviteCode');
+    if (!user || !inviteCode) return;
+
+    joinRoomByCode(inviteCode)
+      .then((room) => {
+        queryClient.invalidateQueries({ queryKey: ['rooms'] });
+        if (room?.id) setSelectedRoomId(room.id);
+        toast.success(`Joined "${room?.name || 'room'}"!`);
+      })
+      .catch((err) => {
+        toast.error(err?.message || 'Could not join room with QR code');
+      })
+      .finally(() => {
+        searchParams.delete('inviteCode');
         setSearchParams(searchParams, { replace: true });
       });
   }, [user, searchParams, setSearchParams, queryClient]);
@@ -340,14 +360,24 @@ export default function ExpenseDashboard() {
                 );
               })}
               {activeRoom?.inviteCode && (
-                <button
-                  type="button"
-                  onClick={copyInviteCode}
-                  className="btn btn-o text-xs py-1 px-2.5"
-                  title="Click to copy invite code"
-                >
-                  Code: {activeRoom.inviteCode} 📋
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={copyInviteCode}
+                    className="btn btn-o text-xs py-1 px-2.5"
+                    title="Click to copy invite code"
+                  >
+                    Code: {activeRoom.inviteCode} 📋
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowRoomQr(true)}
+                    className="btn btn-o text-xs py-1 px-2.5"
+                    title="Show QR code to join this room"
+                  >
+                    📲 Join QR
+                  </button>
+                </>
               )}
             </div>
 
@@ -392,6 +422,59 @@ export default function ExpenseDashboard() {
               <ChoreBoard roomId={activeRoomId} chores={chores} members={members} />
             </div>
           </div>
+
+          {showRoomQr && activeRoom?.inviteCode && (
+            <div
+              onClick={() => setShowRoomQr(false)}
+              className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6"
+              style={{ background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="fade-up w-full sm:w-[380px] rounded-t-3xl sm:rounded-2xl text-center px-6 pt-4 sm:pt-7"
+                style={{
+                  background: 'var(--sur)',
+                  border: '1px solid var(--bdr)',
+                  boxShadow: 'var(--sh3)',
+                  paddingBottom: 'calc(24px + env(safe-area-inset-bottom, 0px))',
+                }}
+              >
+                <div className="sm:hidden w-10 h-1 rounded-full mx-auto mb-4" style={{ background: 'var(--bdr)' }} />
+                <h3 className="text-lg font-bold m-0 mb-1">Join &ldquo;{activeRoom.name}&rdquo;</h3>
+                <p className="text-xs mb-4" style={{ color: 'var(--tx2)' }}>
+                  Scan to join this room &amp; split expenses (Code: <strong>{activeRoom.inviteCode}</strong>)
+                </p>
+                <div className="flex justify-center mb-4">
+                  <img
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=210x210&data=${encodeURIComponent(`${window.location.origin}/expenses?inviteCode=${activeRoom.inviteCode}`)}`}
+                    alt="Room Join QR"
+                    className="rounded-xl border p-2 bg-white"
+                    style={{ width: 204, height: 204, borderColor: 'var(--bdr)' }}
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const url = `${window.location.origin}/expenses?inviteCode=${activeRoom.inviteCode}`;
+                      navigator.clipboard?.writeText(url);
+                      toast.success('Join link copied!');
+                    }}
+                    className="btn btn-p flex-1 justify-center text-sm py-2.5"
+                  >
+                    📋 Copy Join Link
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowRoomQr(false)}
+                    className="btn btn-o text-sm py-2.5 px-4"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>
