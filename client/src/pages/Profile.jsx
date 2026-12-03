@@ -472,12 +472,12 @@ export default function Profile() {
       {showDeleteAccount && (
         <div
           onClick={() => !deletingAccount && setShowDeleteAccount(false)}
-          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6"
+          className="modal-backdrop fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6"
           style={{ background: "rgba(0,0,0,0.5)", backdropFilter: "blur(4px)" }}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="fade-up w-full sm:w-[420px] rounded-t-3xl sm:rounded-2xl text-center px-6 pt-3 sm:pt-8"
+            className="modal-pop w-full sm:w-[420px] rounded-t-3xl sm:rounded-2xl text-center px-6 pt-3 sm:pt-8"
             style={{
               background: "var(--sur)",
               border: "1px solid var(--bdr)",
@@ -521,12 +521,12 @@ export default function Profile() {
       {qrItem && (
         <div
           onClick={() => setQrItem(null)}
-          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6"
+          className="modal-backdrop fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6"
           style={{ background: "rgba(0,0,0,0.5)", backdropFilter: "blur(4px)" }}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="fade-up w-full sm:w-[400px] rounded-t-3xl sm:rounded-2xl text-center px-6 pt-4 sm:pt-7"
+            className="modal-pop w-full sm:w-[400px] rounded-t-3xl sm:rounded-2xl text-center px-6 pt-4 sm:pt-7"
             style={{
               background: "var(--sur)",
               border: "1px solid var(--bdr)",

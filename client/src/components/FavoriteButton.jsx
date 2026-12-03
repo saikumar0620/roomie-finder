@@ -26,6 +26,7 @@ export default function FavoriteButton({ listingId }) {
   return (
     <button
       onClick={handleClick}
+      className={animating ? "heart-pop" : ""}
       style={{
         width: 34, height: 34,
         borderRadius: "50%",
@@ -36,11 +37,10 @@ export default function FavoriteButton({ listingId }) {
         display: "flex", alignItems: "center", justifyContent: "center",
         fontSize: 16,
         boxShadow: "0 2px 8px rgba(0,0,0,0.12)",
-        transition: "transform 0.2s ease, box-shadow 0.2s ease",
-        transform: animating ? "scale(1.3)" : "scale(1)",
+        transition: "transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease",
       }}
       onMouseEnter={e => { e.currentTarget.style.transform = "scale(1.1)"; e.currentTarget.style.boxShadow = "0 4px 12px rgba(225,29,72,0.25)"; }}
-      onMouseLeave={e => { if (!animating) e.currentTarget.style.transform = "scale(1)"; e.currentTarget.style.boxShadow = "0 2px 8px rgba(0,0,0,0.12)"; }}
+      onMouseLeave={e => { e.currentTarget.style.transform = "scale(1)"; e.currentTarget.style.boxShadow = "0 2px 8px rgba(0,0,0,0.12)"; }}
     >
       {fav ? "❤️" : "🤍"}
     </button>

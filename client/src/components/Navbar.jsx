@@ -64,10 +64,10 @@ export default function Navbar() {
           <Link
             to="/"
             onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center gap-2.5 shrink-0 no-underline"
+            className="group flex items-center gap-2.5 shrink-0 no-underline"
           >
             <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-base shrink-0"
+              className="logo-badge w-9 h-9 rounded-xl flex items-center justify-center text-base shrink-0"
               style={{
                 background: "linear-gradient(135deg, var(--p), var(--acc))",
                 boxShadow: "0 4px 12px var(--p-glow)",
@@ -91,7 +91,7 @@ export default function Navbar() {
                 <Link
                   key={item.to}
                   to={item.to}
-                  className="no-underline text-sm font-medium px-3.5 py-1.5 rounded-xl transition-all whitespace-nowrap inline-flex items-center gap-1.5"
+                  className="no-underline text-sm font-medium px-3.5 py-1.5 rounded-xl transition-all active:scale-95 whitespace-nowrap inline-flex items-center gap-1.5"
                   style={{
                     background: active ? "var(--sur)" : "transparent",
                     color: active ? "var(--p)" : "var(--tx2)",
