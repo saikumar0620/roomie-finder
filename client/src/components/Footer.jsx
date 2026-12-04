@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../store/useAuthStore";
 import { useThemeStore } from "../store/useThemeStore";
+import InstallAppPrompt from "./InstallAppPrompt";
 
 const POPULAR_CITIES = ["Hyderabad", "Bengaluru", "Visakhapatnam", "Pune", "Chennai", "Delhi"];
 
@@ -62,7 +63,8 @@ export default function Footer() {
             ))}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <InstallAppPrompt />
             <button
               type="button"
               onClick={toggleTheme}
