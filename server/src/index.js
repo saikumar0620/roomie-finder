@@ -18,6 +18,9 @@ const io = new SocketIOServer(httpServer, {
 app.set("io", io);
 registerChatSocket(io);
 
+// Public namespace for live listing announcements (guests + logged-in users)
+io.of("/public").on("connection", () => {});
+
 httpServer.listen(env.port, () => {
   console.log(`Roomie Finder API listening on http://localhost:${env.port}`);
 });

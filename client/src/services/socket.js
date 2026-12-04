@@ -2,6 +2,7 @@ import { io } from "socket.io-client";
 import { getAuthToken, SERVER_URL } from "./api";
 
 let socketInstance = null;
+let publicSocketInstance = null;
 
 export function getSocket() {
   if (!socketInstance) {
@@ -14,6 +15,15 @@ export function getSocket() {
     });
   }
   return socketInstance;
+}
+
+export function getPublicSocket() {
+  if (!publicSocketInstance) {
+    publicSocketInstance = io(`${SERVER_URL}/public`, {
+      autoConnect: true,
+    });
+  }
+  return publicSocketInstance;
 }
 
 export function disconnectSocket() {

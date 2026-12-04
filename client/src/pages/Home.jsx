@@ -1,8 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useListings } from "../hooks/useListings";
 import { useAuthStore } from "../store/useAuthStore";
+import { getPublicSocket } from "../services/socket";
 import ListingCard from "../components/ListingCard";
 import Filters from "../components/Filters";
 import ListingSkeleton from "../components/ListingSkeleton";
@@ -22,7 +24,29 @@ export default function Home() {
     }
   }, [searchParams]);
   const [locatingNearby, setLocatingNearby] = useState(false);
-  const { data, isLoading, isError, error, fetchNextPage, hasNextPage, isFetchingNextPage } = useListings(filters);
+  const [newListingsCount, setNewListingsCount] = useState(0);
+  const listingsTopRef = useRef(null);
+  const queryClient = useQueryClient();
+  const { data, isLoading, isError, error, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } = useListings(filters);
+
+  useEffect(() => {
+    const publicSocket = getPublicSocket();
+    const handleNewListing = (payload) => {
+      if (payload?.userId && payload.userId === user?.$id) return;
+      setNewListingsCount((c) => c + 1);
+    };
+    publicSocket.on("listing:created", handleNewListing);
+    return () => {
+      publicSocket.off("listing:created", handleNewListing);
+    };
+  }, [user?.$id]);
+
+  const handleShowNewListings = async () => {
+    setNewListingsCount(0);
+    await queryClient.invalidateQueries({ queryKey: ["listings"] });
+    await refetch();
+    listingsTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const isNearbyActive = filters.lat !== undefined && filters.lng !== undefined;
   const radiusKm = filters.radiusKm || 5;
@@ -93,6 +117,18 @@ export default function Home() {
 
   return (
     <div className="wrap pt-4 pb-10 sm:pt-10 sm:pb-16">
+      {newListingsCount > 0 && (
+        <div className="fixed top-16 sm:top-20 left-1/2 -translate-x-1/2 z-40">
+          <button
+            type="button"
+            onClick={handleShowNewListings}
+            className="modal-pop btn btn-p text-xs sm:text-sm px-4 py-2 rounded-full shadow-lg whitespace-nowrap"
+          >
+            ✨ {newListingsCount} new {newListingsCount === 1 ? "room" : "rooms"} posted — Tap to show
+          </button>
+        </div>
+      )}
+      <div ref={listingsTopRef} />
       {/* Hero */}
       <div className="fade-up text-center mb-6 sm:mb-12 mt-1 sm:mt-4">
         <span

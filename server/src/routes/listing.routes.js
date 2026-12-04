@@ -116,7 +116,7 @@ router.get(
     ]);
 
     const pagination = buildPaginationMeta({ page, limit, total });
-    res.set("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
+    res.set("Cache-Control", "public, max-age=0, must-revalidate");
     res.json({
       documents: rows.map(serializeListing),
       nextPage: pagination.nextPage,
@@ -199,7 +199,13 @@ router.post(
         isAvailable: data.isAvailable,
       },
     });
-    res.status(201).json({ listing: serializeListing(listing) });
+    const serialized = serializeListing(listing);
+    req.app.get("io")?.of("/public").emit("listing:created", {
+      id: serialized.$id,
+      title: serialized.title,
+      userId: req.user.id,
+    });
+    res.status(201).json({ listing: serialized });
   })
 );
 
