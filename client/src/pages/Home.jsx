@@ -177,7 +177,11 @@ export default function Home() {
   return (
     <div className="wrap pt-4 pb-10 sm:pt-10 sm:pb-16">
       {newListingsCount > 0 && (
-        <div className="fixed top-16 sm:top-20 left-1/2 -translate-x-1/2 z-40">
+        <div
+          className={`fixed left-1/2 -translate-x-1/2 z-40 transition-all ${
+            showStickyBar ? "top-[108px] sm:top-[118px]" : "top-16 sm:top-20"
+          }`}
+        >
           <button
             type="button"
             onClick={handleShowNewListings}

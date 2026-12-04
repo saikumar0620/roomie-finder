@@ -95,7 +95,7 @@ export default function ListingsMapView({ listings = [] }) {
 
   return (
     <div className="card overflow-hidden" style={{ borderRadius: 20 }}>
-      <div className="relative w-full h-[420px] sm:h-[500px]" style={{ background: "var(--sur2)" }}>
+      <div className="relative isolate w-full h-[420px] sm:h-[500px]" style={{ background: "var(--sur2)" }}>
         <div ref={containerRef} className="w-full h-full z-10" />
         {geoListings.length === 0 && (
           <div
