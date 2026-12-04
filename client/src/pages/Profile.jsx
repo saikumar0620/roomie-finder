@@ -431,7 +431,7 @@ export default function Profile() {
               </Link>
             </div>
           ) : (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 20 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))", gap: 20 }}>
               {listings.map(l => {
                 const imgSrc = l.images?.[0] ? getFilePreview(l.images[0]).toString() : "https://placehold.co/600x400/FFF1F2/E11D48?text=No+Image";
                 return (
@@ -510,7 +510,7 @@ export default function Profile() {
               </Link>
             </div>
           ) : (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 20 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))", gap: 20 }}>
               {favoriteListings.map(l => {
                 // Find the favorite document ID to be able to remove it
                 const favoriteDoc = favorites.find(f => f.listingId === l.$id);

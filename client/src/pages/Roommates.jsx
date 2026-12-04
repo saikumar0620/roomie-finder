@@ -90,7 +90,7 @@ export default function Roommates() {
       </div>
 
       {isLoading && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 24 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))", gap: 24 }}>
           {[...Array(4)].map((_, i) => (
             <div key={i} className="skel" style={{ height: 280, borderRadius: 20 }} />
           ))}
@@ -107,7 +107,7 @@ export default function Roommates() {
         </div>
       )}
 
-      <div className="fade-up" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 24 }}>
+      <div className="fade-up" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))", gap: 24 }}>
         {profiles.map(prof => {
           const matchPercent = calculateMatch(prof.habits);
           

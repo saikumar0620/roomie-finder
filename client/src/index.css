@@ -117,24 +117,6 @@ h1,h2,h3,h4,h5,h6 {
     padding-right: 24px;
   }
 
-  @media (max-width: 640px) {
-    .wrap {
-      padding-left: 16px;
-      padding-right: 16px;
-    }
-    .section-title {
-      font-size: 1.25rem;
-    }
-    .auth-card {
-      padding: 24px 20px;
-      border-radius: 18px;
-    }
-    .inp {
-      font-size: 16px;
-      padding: 11px 14px;
-    }
-  }
-
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
@@ -343,6 +325,38 @@ h1,h2,h3,h4,h5,h6 {
   color: var(--p);
   border-color: rgba(251,113,133,0.2);
 }
+
+/* ── Section heading ─────────────────────────── */
+.section-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--tx);
+  letter-spacing: -0.03em;
+  margin-bottom: 4px;
+}
+.section-sub {
+  font-size: 0.875rem;
+  color: var(--tx2);
+  margin-bottom: 24px;
+}
+
+@media (max-width: 640px) {
+  .wrap {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .section-title {
+    font-size: 1.25rem;
+  }
+  .auth-card {
+    padding: 24px 20px;
+    border-radius: 18px;
+  }
+  .inp {
+    font-size: 16px;
+    padding: 11px 14px;
+  }
+}
 }
 
 /* ── Gradient text ───────────────────────────── */
@@ -420,20 +434,6 @@ h1,h2,h3,h4,h5,h6 {
   border-color: var(--p);
   transform: translateY(-2px);
   box-shadow: 0 4px 10px var(--p-glow);
-}
-
-/* ── Section heading ─────────────────────────── */
-.section-title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--tx);
-  letter-spacing: -0.03em;
-  margin-bottom: 4px;
-}
-.section-sub {
-  font-size: 0.875rem;
-  color: var(--tx2);
-  margin-bottom: 24px;
 }
 
 /* ── Micro-Interactions, Scroll Reveals & Page Transitions ── */

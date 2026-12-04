@@ -193,7 +193,7 @@ export default function CreateListing() {
   };
 
   return (
-    <div style={{ minHeight: "calc(100vh - 60px)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "40px 24px" }}>
+    <div className="px-4 py-6 sm:px-6 sm:py-10" style={{ minHeight: "calc(100vh - 60px)", display: "flex", alignItems: "flex-start", justifyContent: "center" }}>
       <div style={{ width: "100%", maxWidth: 560 }} className="fade-up">
         {/* Header */}
         <div style={{ marginBottom: 32 }}>
@@ -204,7 +204,7 @@ export default function CreateListing() {
           </p>
         </div>
 
-        <div style={{ background: "var(--sur)", border: "1px solid var(--bdr)", borderRadius: 20, padding: 32, boxShadow: "var(--sh2)" }}>
+        <div className="p-5 sm:p-8" style={{ background: "var(--sur)", border: "1px solid var(--bdr)", borderRadius: 20, boxShadow: "var(--sh2)" }}>
           <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             
             {isEdit && (

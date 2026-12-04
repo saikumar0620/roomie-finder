@@ -408,7 +408,7 @@ export default function Home() {
 
       {/* Skeleton grid */}
       {isLoading && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: 24 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(290px, 100%), 1fr))", gap: 24 }}>
           {[...Array(6)].map((_, i) => (
             <ListingSkeleton key={i} />
           ))}
@@ -517,7 +517,7 @@ export default function Home() {
                   {viewMode === "map" ? (
                     <ListingsMapView listings={listings} />
                   ) : (
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: 24 }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(290px, 100%), 1fr))", gap: 24 }}>
                       {listings.map((l, idx) => (
                         <ListingCard key={l.$id} listing={l} index={idx} />
                       ))}
