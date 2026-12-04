@@ -62,6 +62,18 @@ router.post(
     const data = createChoreSchema.parse(req.body);
     await assertRoomMember(req.params.roomId, req.user.id);
 
+    if (data.assignedTo) {
+      const assigneeMember = await prisma.roomMember.findUnique({
+        where: {
+          roomId_userId: { roomId: req.params.roomId, userId: data.assignedTo },
+        },
+        select: { userId: true },
+      });
+      if (!assigneeMember) {
+        throw new HttpError(400, "Assignee must be a member of the room");
+      }
+    }
+
     const chore = await prisma.chore.create({
       data: {
         roomId: req.params.roomId,

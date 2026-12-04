@@ -97,7 +97,7 @@ router.post(
           { user1Id: listing.userId, user2Id: req.user.id },
         ],
       },
-      include: { listing: { select: { title: true } } },
+      include: { listing: { select: { title: true, isAvailable: true } } },
     });
 
     if (!conversation) {
@@ -107,7 +107,7 @@ router.post(
           user1Id: req.user.id,
           user2Id: listing.userId,
         },
-        include: { listing: { select: { title: true } } },
+        include: { listing: { select: { title: true, isAvailable: true } } },
       });
     }
 
@@ -135,7 +135,7 @@ router.post(
       prisma.conversation.update({
         where: { id: conversation.id },
         data: { updatedAt: new Date() },
-        include: { listing: { select: { title: true } } },
+        include: { listing: { select: { title: true, isAvailable: true } } },
       }),
     ]);
 

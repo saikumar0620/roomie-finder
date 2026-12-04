@@ -77,7 +77,7 @@ export function registerChatSocket(io) {
     });
 
     socket.on("typing", ({ conversationId }) => {
-      if (!conversationId) return;
+      if (!conversationId || !socket.rooms.has(`conversation:${conversationId}`)) return;
       socket.to(`conversation:${conversationId}`).emit("user_typing", {
         conversationId,
         userId,
@@ -85,7 +85,7 @@ export function registerChatSocket(io) {
     });
 
     socket.on("stop_typing", ({ conversationId }) => {
-      if (!conversationId) return;
+      if (!conversationId || !socket.rooms.has(`conversation:${conversationId}`)) return;
       socket.to(`conversation:${conversationId}`).emit("user_stop_typing", {
         conversationId,
         userId,

@@ -94,6 +94,14 @@ router.post(
       throw new HttpError(400, "Cannot start a conversation with yourself");
     }
 
+    const otherUser = await prisma.user.findUnique({
+      where: { id: otherUserId },
+      select: { id: true },
+    });
+    if (!otherUser) {
+      throw new HttpError(404, "User not found");
+    }
+
     const normalizedListingId =
       listingId && listingId !== "general" ? listingId : null;
 
@@ -212,7 +220,7 @@ router.post(
       prisma.conversation.update({
         where: { id: convId },
         data: { updatedAt: new Date() },
-        include: { listing: { select: { title: true } } },
+        include: { listing: { select: { title: true, isAvailable: true } } },
       }),
     ]);
 
