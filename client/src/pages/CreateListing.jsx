@@ -21,6 +21,14 @@ const AMENITIES_LIST = [
   { id: "Balcony", icon: "🪴" },
 ];
 
+const HOUSE_RULES_LIST = [
+  "Guests Allowed",
+  "Pets OK",
+  "Veg Kitchen",
+  "Non-Smoker",
+  "WFH Friendly",
+];
+
 const Field = ({ label, children }) => (
   <div>
     <label className="lbl">{label}</label>
@@ -35,10 +43,20 @@ export default function CreateListing() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const [form, setForm] = useState({ title: "", rent: "", location: "", description: "", preferences: "" });
+  const [form, setForm] = useState({
+    title: "",
+    rent: "",
+    deposit: "",
+    availableFrom: "",
+    furnishing: "",
+    location: "",
+    description: "",
+    preferences: "",
+  });
   const [coords, setCoords] = useState({ latitude: null, longitude: null });
   const [isAvailable, setIsAvailable] = useState(true);
   const [amenities, setAmenities] = useState([]);
+  const [houseRules, setHouseRules] = useState([]);
   const [existingImages, setExistingImages] = useState([]);
   const [files, setFiles] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -74,12 +92,16 @@ export default function CreateListing() {
           setForm({
             title: data.title || "",
             rent: data.rent ?? "",
+            deposit: data.deposit ?? "",
+            availableFrom: data.availableFrom ? String(data.availableFrom).slice(0, 10) : "",
+            furnishing: data.furnishing || "",
             location: data.location || "",
             description: data.description || "",
             preferences: data.preferences || "",
           });
           setCoords({ latitude: data.latitude ?? null, longitude: data.longitude ?? null });
           setAmenities(data.amenities ? data.amenities.split(",").map((a) => a.trim()).filter(Boolean) : []);
+          setHouseRules(Array.isArray(data.houseRules) ? data.houseRules : []);
           setExistingImages(data.images || []);
           if (data.isAvailable !== undefined) setIsAvailable(data.isAvailable);
         })
@@ -95,6 +117,12 @@ export default function CreateListing() {
   const toggleAmenity = (amenity) => {
     setAmenities(prev => 
       prev.includes(amenity) ? prev.filter(a => a !== amenity) : [...prev, amenity]
+    );
+  };
+
+  const toggleHouseRule = (rule) => {
+    setHouseRules(prev =>
+      prev.includes(rule) ? prev.filter(r => r !== rule) : [...prev, rule]
     );
   };
 
@@ -132,6 +160,10 @@ export default function CreateListing() {
       const data = { 
         title: form.title, 
         rent: Number(form.rent), 
+        deposit: form.deposit !== "" ? Number(form.deposit) : null,
+        availableFrom: form.availableFrom ? new Date(form.availableFrom).toISOString() : null,
+        furnishing: form.furnishing || "",
+        houseRules,
         location: form.location, 
         latitude: coords.latitude,
         longitude: coords.longitude,
@@ -226,6 +258,23 @@ export default function CreateListing() {
               </Field>
             </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <Field label="Security Deposit (₹)">
+                <input type="number" min={0} className="inp" placeholder="e.g. 25000" value={form.deposit} onChange={set("deposit")} />
+              </Field>
+              <Field label="Available From">
+                <input type="date" className="inp" value={form.availableFrom} onChange={set("availableFrom")} />
+              </Field>
+              <Field label="Furnishing">
+                <select className="inp" value={form.furnishing} onChange={set("furnishing")} style={{ appearance: "none", cursor: "pointer" }}>
+                  <option value="">Select</option>
+                  <option value="Fully Furnished">Fully Furnished</option>
+                  <option value="Semi Furnished">Semi Furnished</option>
+                  <option value="Unfurnished">Unfurnished</option>
+                </select>
+              </Field>
+            </div>
+
             <Field label="Location *">
               <LocationAutocomplete 
                 value={form.location} 
@@ -257,6 +306,28 @@ export default function CreateListing() {
                       onChange={() => toggleAmenity(id)} 
                     />
                     <span style={{ fontSize: "1rem" }}>{icon}</span> {id}
+                  </label>
+                ))}
+              </div>
+            </Field>
+
+            <Field label="House Rules">
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {HOUSE_RULES_LIST.map((rule) => (
+                  <label key={rule} style={{
+                    display: "flex", alignItems: "center", gap: 6, fontSize: "0.8125rem", cursor: "pointer",
+                    background: houseRules.includes(rule) ? "var(--p-l)" : "var(--sur2)",
+                    color: houseRules.includes(rule) ? "var(--p)" : "var(--tx2)",
+                    border: `1px solid ${houseRules.includes(rule) ? "var(--p)" : "var(--bdr)"}`,
+                    padding: "6px 12px", borderRadius: 20, transition: "all 0.2s"
+                  }}>
+                    <input
+                      type="checkbox"
+                      style={{ display: "none" }}
+                      checked={houseRules.includes(rule)}
+                      onChange={() => toggleHouseRule(rule)}
+                    />
+                    {rule}
                   </label>
                 ))}
               </div>

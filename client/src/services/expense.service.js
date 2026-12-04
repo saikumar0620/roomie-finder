@@ -102,3 +102,18 @@ export const deleteChore = async (choreId) => {
   const { data } = await api.delete(`/chores/${choreId}`);
   return data;
 };
+
+export const addShoppingItem = async (roomId, title) => {
+  const { data } = await api.post(`/rooms/${roomId}/shopping`, { title });
+  return data.item;
+};
+
+export const toggleShoppingItem = async (itemId, isBought) => {
+  const { data } = await api.patch(`/shopping/${itemId}`, { isBought });
+  return data.item;
+};
+
+export const deleteShoppingItem = async (itemId) => {
+  const { data } = await api.delete(`/shopping/${itemId}`);
+  return data;
+};

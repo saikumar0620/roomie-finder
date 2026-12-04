@@ -8,7 +8,7 @@ import toast from "react-hot-toast";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { getProfile } from "../services/profile.service";
-import { getFilePreview } from "../services/listing.service";
+import { getFilePreview, getMyVisits, updateVisitStatus } from "../services/listing.service";
 import { sendVerificationCode, verifyEmailCode } from "../services/auth.service";
 import { useUserRooms } from "../hooks/useExpenses";
 
@@ -66,6 +66,22 @@ export default function Profile() {
     queryFn: () => getProfile(user?.$id),
     enabled: !!user,
   });
+
+  const { data: visitsData, refetch: refetchVisits } = useQuery({
+    queryKey: ["myVisits", user?.$id],
+    queryFn: getMyVisits,
+    enabled: !!user,
+  });
+
+  const handleVisitAction = async (visitId, status) => {
+    try {
+      await updateVisitStatus(visitId, status);
+      toast.success(`Visit ${status}!`);
+      refetchVisits();
+    } catch (err) {
+      toast.error(err?.message || "Could not update visit");
+    }
+  };
 
   const handleDeleteClick = (id) => {
     setDeleteId(id);
@@ -339,6 +355,24 @@ export default function Profile() {
             padding: "2px 8px", borderRadius: 12, fontSize: "0.75rem"
           }}>{favoriteListings.length}</span>
         </button>
+        <button
+          onClick={() => setActiveTab("visits")}
+          className="whitespace-nowrap"
+          style={{
+            background: "none", border: "none", padding: "12px 14px",
+            fontSize: "0.95rem", fontWeight: activeTab === "visits" ? 600 : 500,
+            color: activeTab === "visits" ? "var(--p)" : "var(--tx2)",
+            borderBottom: activeTab === "visits" ? "2px solid var(--p)" : "2px solid transparent",
+            cursor: "pointer", display: "flex", alignItems: "center", gap: 8
+          }}
+        >
+          Visits
+          <span style={{
+            background: activeTab === "visits" ? "var(--p)" : "var(--bdr)",
+            color: activeTab === "visits" ? "#fff" : "var(--tx2)",
+            padding: "2px 8px", borderRadius: 12, fontSize: "0.75rem"
+          }}>{(visitsData?.incoming?.length || 0) + (visitsData?.outgoing?.length || 0)}</span>
+        </button>
       </div>
 
       {activeTab === "listings" && (
@@ -460,6 +494,73 @@ export default function Profile() {
             </div>
           )}
         </>
+      )}
+
+      {activeTab === "visits" && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="card p-5">
+            <h3 className="text-base font-bold m-0 mb-3">Incoming Visit Requests</h3>
+            {!visitsData?.incoming?.length ? (
+              <p className="text-sm m-0" style={{ color: "var(--tx2)" }}>No incoming visit requests yet.</p>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {visitsData.incoming.map((v) => (
+                  <div key={v.id} className="p-3.5 rounded-xl border" style={{ background: "var(--sur2)", borderColor: "var(--bdr)" }}>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <strong className="text-sm truncate">{v.listing?.title || "Room"}</strong>
+                      <span className="badge text-[11px] capitalize">{v.status}</span>
+                    </div>
+                    <div className="text-xs mb-1" style={{ color: "var(--tx2)" }}>
+                      From: <strong>{v.requester?.name}</strong> • {new Date(v.visitDate).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                    </div>
+                    {v.note && <p className="text-xs m-0 mb-2 italic" style={{ color: "var(--tx3)" }}>&ldquo;{v.note}&rdquo;</p>}
+                    {v.status === "pending" && (
+                      <div className="flex gap-2 mt-2">
+                        <button type="button" onClick={() => handleVisitAction(v.id, "accepted")} className="btn btn-p text-xs py-1.5 px-3">
+                          Accept ✓
+                        </button>
+                        <button type="button" onClick={() => handleVisitAction(v.id, "declined")} className="btn btn-o text-xs py-1.5 px-3">
+                          Decline ✕
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="card p-5">
+            <h3 className="text-base font-bold m-0 mb-3">Your Requested Visits</h3>
+            {!visitsData?.outgoing?.length ? (
+              <p className="text-sm m-0" style={{ color: "var(--tx2)" }}>You haven&apos;t requested any visits yet.</p>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {visitsData.outgoing.map((v) => (
+                  <div key={v.id} className="p-3.5 rounded-xl border" style={{ background: "var(--sur2)", borderColor: "var(--bdr)" }}>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <Link to={`/listing/${v.listing?.id}`} className="text-sm font-semibold no-underline hover:underline truncate" style={{ color: "var(--tx)" }}>
+                        {v.listing?.title || "Room"}
+                      </Link>
+                      <span
+                        className="text-[11px] font-bold px-2.5 py-0.5 rounded-full capitalize"
+                        style={{
+                          background: v.status === "accepted" ? "rgba(16,185,129,0.14)" : "var(--p-l)",
+                          color: v.status === "accepted" ? "#059669" : "var(--p)",
+                        }}
+                      >
+                        {v.status}
+                      </span>
+                    </div>
+                    <div className="text-xs" style={{ color: "var(--tx2)" }}>
+                      Host: {v.owner?.name} • {new Date(v.visitDate).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {deleteId && (
@@ -631,22 +732,30 @@ export default function Profile() {
               />
             </div>
             <div className="flex gap-2">
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(`${qrItem.title} — ${qrItem.url}`)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-p flex-1 justify-center text-xs sm:text-sm py-2.5 no-underline"
+              >
+                💬 WhatsApp
+              </a>
               <button
                 type="button"
                 onClick={() => {
                   navigator.clipboard?.writeText(qrItem.url);
                   toast.success("Link copied!");
                 }}
-                className="btn btn-p flex-1 justify-center text-sm py-2.5"
+                className="btn btn-o flex-1 justify-center text-xs sm:text-sm py-2.5"
               >
-                📋 Copy Link
+                📋 Copy
               </button>
               <button
                 type="button"
                 onClick={() => setQrItem(null)}
-                className="btn btn-o text-sm py-2.5 px-4"
+                className="btn btn-o text-xs sm:text-sm py-2.5 px-3"
               >
-                Close
+                ✕
               </button>
             </div>
           </div>

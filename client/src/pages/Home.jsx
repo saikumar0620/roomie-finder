@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { useListings } from "../hooks/useListings";
 import { useAuthStore } from "../store/useAuthStore";
 import { getPublicSocket } from "../services/socket";
+import { createSavedSearch } from "../services/notification.service";
 import ListingCard from "../components/ListingCard";
 import Filters from "../components/Filters";
 import ListingSkeleton from "../components/ListingSkeleton";
@@ -175,6 +176,24 @@ export default function Home() {
     });
   };
 
+  const handleSaveSearch = async (f) => {
+    if (!user) {
+      toast.error("Sign in to save search alerts");
+      return;
+    }
+    const parts = [
+      f.location || "Any area",
+      f.maxRent ? `≤ ₹${Number(f.maxRent).toLocaleString()}` : null,
+      f.furnishing || null,
+    ].filter(Boolean);
+    try {
+      await createSavedSearch(parts.join(" · "), f);
+      toast.success("Search alert saved! We'll notify you on matching rooms.");
+    } catch (err) {
+      toast.error(err?.message || "Could not save search alert");
+    }
+  };
+
   return (
     <div className="wrap pt-4 pb-10 sm:pt-10 sm:pb-16">
       {newListingsCount > 0 && (
@@ -292,6 +311,7 @@ export default function Home() {
         radiusKm={radiusKm}
         onToggleNearMe={handleToggleNearMe}
         onChangeRadius={handleChangeRadius}
+        onSaveSearch={handleSaveSearch}
       />
 
       {/* Error */}

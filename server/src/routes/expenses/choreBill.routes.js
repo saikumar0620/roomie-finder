@@ -25,6 +25,14 @@ const updateChoreSchema = z.object({
   isDone: z.boolean(),
 });
 
+const createShoppingSchema = z.object({
+  title: z.string().trim().min(1).max(160),
+});
+
+const updateShoppingSchema = z.object({
+  isBought: z.boolean(),
+});
+
 router.get(
   "/rooms/:roomId/recurring-bills",
   asyncHandler(async (req, res) => {
@@ -118,6 +126,56 @@ router.delete(
     await assertRoomMember(existing.roomId, req.user.id);
 
     await prisma.chore.delete({ where: { id: req.params.choreId } });
+    res.json({ ok: true });
+  })
+);
+
+router.post(
+  "/rooms/:roomId/shopping",
+  asyncHandler(async (req, res) => {
+    const { title } = createShoppingSchema.parse(req.body);
+    await assertRoomMember(req.params.roomId, req.user.id);
+    const item = await prisma.shoppingItem.create({
+      data: {
+        roomId: req.params.roomId,
+        title,
+        addedBy: req.user.id,
+      },
+    });
+    res.status(201).json({ item });
+  })
+);
+
+router.patch(
+  "/shopping/:itemId",
+  asyncHandler(async (req, res) => {
+    const { isBought } = updateShoppingSchema.parse(req.body);
+    const existing = await prisma.shoppingItem.findUnique({
+      where: { id: req.params.itemId },
+    });
+    if (!existing) {
+      throw new HttpError(404, "Shopping item not found");
+    }
+    await assertRoomMember(existing.roomId, req.user.id);
+    const item = await prisma.shoppingItem.update({
+      where: { id: req.params.itemId },
+      data: { isBought },
+    });
+    res.json({ item });
+  })
+);
+
+router.delete(
+  "/shopping/:itemId",
+  asyncHandler(async (req, res) => {
+    const existing = await prisma.shoppingItem.findUnique({
+      where: { id: req.params.itemId },
+    });
+    if (!existing) {
+      throw new HttpError(404, "Shopping item not found");
+    }
+    await assertRoomMember(existing.roomId, req.user.id);
+    await prisma.shoppingItem.delete({ where: { id: req.params.itemId } });
     res.json({ ok: true });
   })
 );

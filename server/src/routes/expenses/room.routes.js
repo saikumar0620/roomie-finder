@@ -80,7 +80,7 @@ router.get(
     const roomId = req.params.roomId;
     await assertRoomMember(roomId, req.user.id);
 
-    let [room, members, expenses, shares, bills, chores] = await Promise.all([
+    let [room, members, expenses, shares, bills, chores, shoppingItems] = await Promise.all([
       prisma.room.findUnique({ where: { id: roomId } }),
       prisma.roomMember.findMany({
         where: { roomId },
@@ -112,6 +112,10 @@ router.get(
         where: { roomId },
         orderBy: [{ isDone: "asc" }, { createdAt: "desc" }],
       }),
+      prisma.shoppingItem.findMany({
+        where: { roomId },
+        orderBy: [{ isBought: "asc" }, { createdAt: "desc" }],
+      }),
     ]);
 
     if (room && !room.inviteCode) {
@@ -135,6 +139,7 @@ router.get(
       shares: shares.map(serializeExpenseShare),
       bills: bills.map(serializeRecurringBill),
       chores,
+      shoppingItems,
     });
   })
 );

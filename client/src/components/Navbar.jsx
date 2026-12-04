@@ -1,9 +1,11 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "../store/useAuthStore";
 import { useThemeStore } from "../store/useThemeStore";
 import { useUnreadCount } from "../hooks/useChatPresence";
+import { getNotifications, markAllNotificationsRead, markNotificationRead } from "../services/notification.service";
+import { getSocket } from "../services/socket";
 
 export default function Navbar() {
   const { user, loading, logoutUser } = useAuthStore();
@@ -15,8 +17,31 @@ export default function Navbar() {
 
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showNotif, setShowNotif] = useState(false);
   const [scrollPct, setScrollPct] = useState(0);
   const [scrolled, setScrolled] = useState(false);
+
+  const { data: notifData } = useQuery({
+    queryKey: ["notifications", user?.$id],
+    queryFn: getNotifications,
+    enabled: !!user,
+    staleTime: 30000,
+  });
+
+  useEffect(() => {
+    if (!user) return;
+    const socket = getSocket();
+    const onNewNotif = () => {
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    };
+    socket.on("notification:new", onNewNotif);
+    return () => {
+      socket.off("notification:new", onNewNotif);
+    };
+  }, [user, queryClient]);
+
+  const unreadNotifs = notifData?.unreadCount || 0;
+  const notifications = notifData?.notifications || [];
 
   useEffect(() => {
     const onScroll = () => {
@@ -142,7 +167,30 @@ export default function Navbar() {
           </div>
 
           {/* Right: Desktop Actions */}
-          <div className="hidden md:flex items-center gap-2 shrink-0">
+          <div className="hidden md:flex items-center gap-2 shrink-0 relative">
+            {user && (
+              <button
+                type="button"
+                onClick={() => setShowNotif((v) => !v)}
+                aria-label="Notifications"
+                className="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-transform hover:scale-105 relative"
+                style={{
+                  background: "var(--sur2)",
+                  border: "1px solid var(--bdr)",
+                  fontSize: 15,
+                }}
+              >
+                🔔
+                {unreadNotifs > 0 && (
+                  <span
+                    className="absolute -top-1 -right-1 text-[10px] font-bold text-white px-1.5 py-0.5 rounded-full leading-none"
+                    style={{ background: "var(--p)" }}
+                  >
+                    {unreadNotifs > 9 ? "9+" : unreadNotifs}
+                  </span>
+                )}
+              </button>
+            )}
             <button
               onClick={toggleTheme}
               aria-label="Toggle theme"
@@ -226,8 +274,30 @@ export default function Navbar() {
               </Link>
             )}
             {!loading && user && (
-              <Link
-                to="/profile"
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowNotif((v) => !v)}
+                  aria-label="Notifications"
+                  className="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer relative"
+                  style={{
+                    background: "var(--sur2)",
+                    border: "1px solid var(--bdr)",
+                    fontSize: 15,
+                  }}
+                >
+                  🔔
+                  {unreadNotifs > 0 && (
+                    <span
+                      className="absolute -top-1 -right-1 text-[10px] font-bold text-white px-1.5 py-0.5 rounded-full leading-none"
+                      style={{ background: "var(--p)" }}
+                    >
+                      {unreadNotifs > 9 ? "9+" : unreadNotifs}
+                    </span>
+                  )}
+                </button>
+                <Link
+                  to="/profile"
                 onClick={() => setMobileMenuOpen(false)}
                 title={user.name || "Profile"}
                 className="no-underline"
@@ -242,6 +312,7 @@ export default function Navbar() {
                   {user.name?.charAt(0).toUpperCase() || "U"}
                 </div>
               </Link>
+              </>
             )}
             <button
               onClick={toggleTheme}
@@ -362,6 +433,75 @@ export default function Navbar() {
       </div>
 
       </nav>
+
+      {showNotif && user && (
+        <div
+          onClick={() => setShowNotif(false)}
+          className="fixed inset-0 z-[90]"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="modal-pop fixed top-16 right-4 sm:right-8 w-[330px] max-w-[92vw] rounded-2xl border overflow-hidden"
+            style={{
+              background: "var(--sur)",
+              borderColor: "var(--bdr)",
+              boxShadow: "var(--sh3)",
+            }}
+          >
+            <div className="px-4 py-3 border-b flex items-center justify-between" style={{ borderColor: "var(--bdr)" }}>
+              <strong className="text-sm">Notifications</strong>
+              {unreadNotifs > 0 && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await markAllNotificationsRead();
+                    queryClient.invalidateQueries({ queryKey: ["notifications"] });
+                  }}
+                  className="border-0 bg-transparent text-xs font-semibold cursor-pointer"
+                  style={{ color: "var(--p)" }}
+                >
+                  Mark all read
+                </button>
+              )}
+            </div>
+            <div className="max-h-80 overflow-y-auto divide-y" style={{ borderColor: "var(--bdr)" }}>
+              {notifications.length === 0 ? (
+                <div className="p-6 text-center text-xs" style={{ color: "var(--tx2)" }}>
+                  You&apos;re all caught up!
+                </div>
+              ) : (
+                notifications.map((n) => (
+                  <button
+                    key={n.id}
+                    type="button"
+                    onClick={async () => {
+                      if (!n.isRead) {
+                        await markNotificationRead(n.id);
+                        queryClient.invalidateQueries({ queryKey: ["notifications"] });
+                      }
+                      setShowNotif(false);
+                      navigate(n.link || "/");
+                    }}
+                    className="w-full text-left px-4 py-3 border-0 cursor-pointer transition-colors"
+                    style={{
+                      background: n.isRead ? "transparent" : "var(--p-l)",
+                    }}
+                  >
+                    <div className="text-xs font-bold mb-0.5" style={{ color: "var(--tx)" }}>
+                      {n.title}
+                    </div>
+                    {n.body && (
+                      <div className="text-[11px] leading-snug" style={{ color: "var(--tx2)" }}>
+                        {n.body}
+                      </div>
+                    )}
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {showLogoutConfirm && (
         <div

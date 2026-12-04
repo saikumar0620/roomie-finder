@@ -231,6 +231,20 @@ export default function ListingDetails() {
             </div>
           )}
 
+          {/* House Rules */}
+          {Array.isArray(data.houseRules) && data.houseRules.length > 0 && (
+            <div style={{ marginBottom: 28 }}>
+              <h2 style={{ fontSize: "1.0625rem", marginBottom: 12 }}>House Rules</h2>
+              <div className="flex flex-wrap gap-2">
+                {data.houseRules.map((rule) => (
+                  <span key={rule} className="tag text-xs py-1.5 px-3">
+                    🏠 {rule}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
       {/* Description */}
       <div style={{ background: "var(--sur)", border: "1px solid var(--bdr)", borderRadius: 16, padding: "20px 24px", marginBottom: 24 }}>
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -479,6 +493,24 @@ export default function ListingDetails() {
                 <strong className="capitalize" style={{ color: "var(--tx)" }}>{data.preferences}</strong>
               </div>
             )}
+            {data.deposit !== null && data.deposit !== undefined && (
+              <div className="p-3 rounded-xl flex items-center justify-between text-xs" style={{ background: "var(--sur2)" }}>
+                <span style={{ color: "var(--tx2)" }}>Security Deposit</span>
+                <strong className="tabular-nums" style={{ color: "var(--tx)" }}>₹{Number(data.deposit).toLocaleString()}</strong>
+              </div>
+            )}
+            {data.furnishing && (
+              <div className="p-3 rounded-xl flex items-center justify-between text-xs" style={{ background: "var(--sur2)" }}>
+                <span style={{ color: "var(--tx2)" }}>Furnishing</span>
+                <strong style={{ color: "var(--tx)" }}>{data.furnishing}</strong>
+              </div>
+            )}
+            {data.availableFrom && (
+              <div className="p-3 rounded-xl flex items-center justify-between text-xs" style={{ background: "var(--sur2)" }}>
+                <span style={{ color: "var(--tx2)" }}>Available From</span>
+                <strong style={{ color: "var(--tx)" }}>{new Date(data.availableFrom).toLocaleDateString("en-IN", { dateStyle: "medium" })}</strong>
+              </div>
+            )}
 
             <div className="p-3 rounded-xl flex items-center justify-between text-xs" style={{ background: "var(--sur2)" }}>
               <span style={{ color: "var(--tx2)" }}>Host</span>
@@ -512,6 +544,27 @@ export default function ListingDetails() {
                 ✏️ Edit Your Listing
               </Link>
             )}
+
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t" style={{ borderColor: "var(--bdr)" }}>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(`Check out this room on Roomie Finder: ${data.title} (₹${data.rent?.toLocaleString()}/mo) - ${window.location.href}`)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-o text-xs py-2 justify-center no-underline"
+              >
+                💬 WhatsApp
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(window.location.href);
+                  toast.success("Listing link copied!");
+                }}
+                className="btn btn-o text-xs py-2 justify-center"
+              >
+                📋 Copy Link
+              </button>
+            </div>
           </div>
         </aside>
       </div>

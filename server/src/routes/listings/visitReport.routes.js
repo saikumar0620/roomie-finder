@@ -27,6 +27,71 @@ const visitRequestSchema = z.object({
   note: z.string().max(400).optional().default(""),
 });
 
+const updateVisitStatusSchema = z.object({
+  status: z.enum(["accepted", "declined"]),
+});
+
+router.get(
+  "/visits/mine",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const [incoming, outgoing] = await Promise.all([
+      prisma.visitRequest.findMany({
+        where: { ownerId: req.user.id },
+        include: {
+          listing: { select: { id: true, title: true, location: true } },
+          requester: { select: { id: true, name: true, email: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 30,
+      }),
+      prisma.visitRequest.findMany({
+        where: { requesterId: req.user.id },
+        include: {
+          listing: { select: { id: true, title: true, location: true } },
+          owner: { select: { id: true, name: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 30,
+      }),
+    ]);
+    res.json({ incoming, outgoing });
+  })
+);
+
+router.patch(
+  "/visits/:visitId",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const { status } = updateVisitStatusSchema.parse(req.body);
+    const visit = await prisma.visitRequest.findUnique({
+      where: { id: req.params.visitId },
+      include: { listing: { select: { title: true } } },
+    });
+    if (!visit || visit.ownerId !== req.user.id) {
+      throw new HttpError(404, "Visit request not found or unauthorized");
+    }
+
+    const updated = await prisma.visitRequest.update({
+      where: { id: req.params.visitId },
+      data: { status },
+    });
+
+    await prisma.notification.create({
+      data: {
+        userId: visit.requesterId,
+        type: "visit_status",
+        title: `Visit ${status === "accepted" ? "Accepted ✓" : "Declined"}`,
+        body: `Your visit request for "${visit.listing?.title || "Room"}" was ${status}.`,
+        link: `/profile`,
+      },
+    });
+    req.app.get("io")?.to(`user:${visit.requesterId}`).emit("notification:new");
+
+    res.json({ visit: updated });
+  })
+);
+
 router.post(
   "/:id/report",
   requireAuth,
@@ -140,6 +205,15 @@ router.post(
     ]);
 
     const io = req.app.get("io");
+    await prisma.notification.create({
+      data: {
+        userId: listing.userId,
+        type: "visit_request",
+        title: "New Room Visit Request",
+        body: `${req.user.name || "A user"} requested to visit "${listing.title}" on ${formattedDate}`,
+        link: "/profile",
+      },
+    });
     if (io) {
       io.to(`conversation:${conversation.id}`).emit(
         "new_message",
@@ -149,6 +223,7 @@ router.post(
         .to(`user:${listing.userId}`)
         .emit("conversation_updated", serializeConversation(updatedConv));
       io.to(`user:${listing.userId}`).emit("unread_updated");
+      io.to(`user:${listing.userId}`).emit("notification:new");
     }
 
     if (listing.user?.email) {

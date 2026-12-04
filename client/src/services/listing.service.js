@@ -71,6 +71,16 @@ export const getListingAiInsights = async (id) => {
   return data.insights;
 };
 
+export const getMyVisits = async () => {
+  const { data } = await api.get("/listings/visits/mine");
+  return data;
+};
+
+export const updateVisitStatus = async (visitId, status) => {
+  const { data } = await api.patch(`/listings/visits/${visitId}`, { status });
+  return data.visit;
+};
+
 export const getListings = async ({ pageParam = 1, filters = {} }) => {
   const params = {
     page: pageParam || 1,
@@ -81,6 +91,7 @@ export const getListings = async ({ pageParam = 1, filters = {} }) => {
   if (filters.maxRent) params.maxRent = filters.maxRent;
   if (filters.location) params.location = filters.location;
   if (filters.preferences) params.preferences = filters.preferences;
+  if (filters.furnishing) params.furnishing = filters.furnishing;
   if (filters.amenities?.length) {
     params.amenities = filters.amenities.join(",");
   }

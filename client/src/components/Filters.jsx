@@ -32,11 +32,13 @@ export default function Filters({
   radiusKm = 5,
   onToggleNearMe,
   onChangeRadius,
+  onSaveSearch,
 }) {
   const [minRent, setMinRent] = useState("");
   const [maxRent, setMaxRent] = useState("");
   const [location, setLocation] = useState("");
   const [preferences, setPreferences] = useState("");
+  const [furnishing, setFurnishing] = useState("");
   const [amenities, setAmenities] = useState([]);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [mobileExpanded, setMobileExpanded] = useState(false);
@@ -58,6 +60,7 @@ export default function Filters({
     (minRent ? 1 : 0) +
     (maxRent ? 1 : 0) +
     (preferences ? 1 : 0) +
+    (furnishing ? 1 : 0) +
     (verifiedOnly ? 1 : 0) +
     amenities.length;
 
@@ -77,6 +80,7 @@ export default function Filters({
       maxRent: range.max,
       location,
       preferences,
+      furnishing,
       amenities,
       verifiedOnly: verifiedOnly ? "true" : undefined,
     });
@@ -93,6 +97,7 @@ export default function Filters({
       maxRent,
       location,
       preferences,
+      furnishing,
       amenities,
       verifiedOnly: verifiedOnly ? "true" : undefined,
     });
@@ -103,6 +108,7 @@ export default function Filters({
     setMaxRent("");
     setLocation("");
     setPreferences("");
+    setFurnishing("");
     setAmenities([]);
     setVerifiedOnly(false);
     onApply({});
@@ -266,6 +272,21 @@ export default function Filters({
         </div>
 
         <div className={`${mobileExpanded ? "block" : "hidden sm:block"} lg:col-span-2 order-5 lg:order-4`}>
+          <label className="lbl">Furnishing</label>
+          <select
+            className="inp"
+            value={furnishing}
+            onChange={(e) => setFurnishing(e.target.value)}
+            style={{ appearance: "none", cursor: "pointer" }}
+          >
+            <option value="">Any Furnishing</option>
+            <option value="Fully Furnished">Fully Furnished</option>
+            <option value="Semi Furnished">Semi Furnished</option>
+            <option value="Unfurnished">Unfurnished</option>
+          </select>
+        </div>
+
+        <div className={`${mobileExpanded ? "block" : "hidden sm:block"} lg:col-span-2 order-5 lg:order-4`}>
           <label className="lbl">Preference</label>
           <select
             className="inp"
@@ -283,7 +304,7 @@ export default function Filters({
           </select>
         </div>
 
-        <div className="sm:col-span-2 lg:col-span-3 flex items-center gap-2 order-2 lg:order-5">
+        <div className="sm:col-span-2 lg:col-span-1 flex items-center gap-2 order-2 lg:order-5">
           <button
             type="submit"
             className="btn btn-p flex-1 h-[46px] px-4 whitespace-nowrap justify-center"
@@ -314,31 +335,57 @@ export default function Filters({
       </div>
 
       <div className={`mt-4 ${mobileExpanded ? "block" : "hidden sm:block"}`}>
-        <div className="flex items-center justify-between gap-2 mb-2">
+        <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
           <label className="lbl mb-0">Amenities &amp; Trust</label>
-          <button
-            type="button"
-            onClick={() => {
-              const next = !verifiedOnly;
-              setVerifiedOnly(next);
-              onApply({
-                minRent,
-                maxRent,
-                location,
-                preferences,
-                amenities,
-                verifiedOnly: next ? "true" : undefined,
-              });
-            }}
-            className="text-xs font-semibold px-3 py-1 rounded-full cursor-pointer transition-all border"
-            style={{
-              background: verifiedOnly ? "rgba(16,185,129,0.14)" : "var(--sur2)",
-              color: verifiedOnly ? "#059669" : "var(--tx2)",
-              borderColor: verifiedOnly ? "#10b981" : "var(--bdr)",
-            }}
-          >
-            ✓ Verified Hosts Only
-          </button>
+          <div className="flex items-center gap-2">
+            {onSaveSearch && (
+              <button
+                type="button"
+                onClick={() =>
+                  onSaveSearch({
+                    minRent,
+                    maxRent,
+                    location,
+                    preferences,
+                    furnishing,
+                    amenities,
+                  })
+                }
+                className="text-xs font-semibold px-3 py-1 rounded-full cursor-pointer transition-all border"
+                style={{
+                  background: "var(--p-l)",
+                  color: "var(--p)",
+                  borderColor: "var(--p)",
+                }}
+              >
+                🔔 Save Search Alert
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                const next = !verifiedOnly;
+                setVerifiedOnly(next);
+                onApply({
+                  minRent,
+                  maxRent,
+                  location,
+                  preferences,
+                  furnishing,
+                  amenities,
+                  verifiedOnly: next ? "true" : undefined,
+                });
+              }}
+              className="text-xs font-semibold px-3 py-1 rounded-full cursor-pointer transition-all border"
+              style={{
+                background: verifiedOnly ? "rgba(16,185,129,0.14)" : "var(--sur2)",
+                color: verifiedOnly ? "#059669" : "var(--tx2)",
+                borderColor: verifiedOnly ? "#10b981" : "var(--bdr)",
+              }}
+            >
+              ✓ Verified Hosts Only
+            </button>
+          </div>
         </div>
         <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-2 pb-1">
           {AMENITIES_LIST.map(({ id, icon }) => (

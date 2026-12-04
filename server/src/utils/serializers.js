@@ -38,6 +38,12 @@ export const serializeListing = (row) => ({
       : null,
   description: row.description,
   preferences: row.preferences,
+  deposit: row.deposit ?? null,
+  availableFrom: row.availableFrom ?? row.available_from ?? null,
+  furnishing: row.furnishing ?? "",
+  houseRules: Array.isArray(row.houseRules ?? row.house_rules)
+    ? (row.houseRules ?? row.house_rules)
+    : [],
   amenities: Array.isArray(row.amenities)
     ? row.amenities.join(", ")
     : row.amenities || "",

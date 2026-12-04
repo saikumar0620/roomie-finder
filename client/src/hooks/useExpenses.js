@@ -275,3 +275,43 @@ export const useDeleteChore = (roomId) => {
     },
   });
 };
+
+export const useCreateShoppingItem = (roomId) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (title) => expenseService.addShoppingItem(roomId, title),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['room_dashboard', roomId] });
+      toast.success('Added to shopping list');
+    },
+    onError: (error) => {
+      toast.error(error?.message || 'Failed to add item');
+    },
+  });
+};
+
+export const useToggleShoppingItem = (roomId) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ itemId, isBought }) => expenseService.toggleShoppingItem(itemId, isBought),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['room_dashboard', roomId] });
+    },
+    onError: (error) => {
+      toast.error(error?.message || 'Failed to update item');
+    },
+  });
+};
+
+export const useDeleteShoppingItem = (roomId) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (itemId) => expenseService.deleteShoppingItem(itemId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['room_dashboard', roomId] });
+    },
+    onError: (error) => {
+      toast.error(error?.message || 'Failed to remove item');
+    },
+  });
+};

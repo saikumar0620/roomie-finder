@@ -15,6 +15,7 @@ import uploadRoutes from "./routes/upload.routes.js";
 import favoriteRoutes from "./routes/favorite.routes.js";
 import chatRoutes from "./routes/chat.routes.js";
 import expenseRoutes from "./routes/expense.routes.js";
+import notificationRoutes from "./routes/notification.routes.js";
 
 export function createApp() {
   const app = express();
@@ -49,6 +50,7 @@ export function createApp() {
   app.use("/api/favorites", favoriteRoutes);
   app.use("/api/conversations", chatRoutes);
   app.use("/api", expenseRoutes);
+  app.use("/api", notificationRoutes);
 
   app.use(errorHandler);
   return app;

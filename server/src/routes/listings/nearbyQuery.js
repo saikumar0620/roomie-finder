@@ -43,6 +43,10 @@ export async function queryNearbyListings({ query, page, limit, skip }) {
     values.push(String(query.preferences).trim());
     extraConditions.push(`l.preferences = $${values.length}`);
   }
+  if (query.furnishing) {
+    values.push(String(query.furnishing).trim());
+    extraConditions.push(`l.furnishing = $${values.length}`);
+  }
   if (query.amenities) {
     const amenList = String(query.amenities)
       .split(",")
@@ -97,7 +101,8 @@ export async function queryNearbyListings({ query, page, limit, skip }) {
   const rows = await prisma.$queryRawUnsafe(
     `SELECT * FROM (
        SELECT l.id, l.user_id, l.title, l.rent, l.location, l.latitude, l.longitude,
-              l.description, l.preferences, l.amenities, l.images, l.is_available,
+              l.description, l.preferences, l.deposit, l.available_from, l.furnishing, l.house_rules,
+              l.amenities, l.images, l.is_available,
               l.created_at, l.updated_at,
               u.is_verified AS owner_verified,
               (${haversineSql}) AS distance_km

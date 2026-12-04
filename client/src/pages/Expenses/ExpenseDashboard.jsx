@@ -20,6 +20,7 @@ import SettlementSummary from './components/SettlementSummary';
 import ExpenseList from './components/ExpenseList';
 import RecurringBills from './components/RecurringBills';
 import ChoreBoard from './components/ChoreBoard';
+import ShoppingList from './components/ShoppingList';
 
 export default function ExpenseDashboard() {
   const { user } = useAuthStore();
@@ -514,6 +515,11 @@ export default function ExpenseDashboard() {
               />
               <RecurringBills roomId={activeRoomId} bills={bills} />
               <ChoreBoard roomId={activeRoomId} chores={chores} members={members} />
+              <ShoppingList
+                roomId={activeRoomId}
+                items={dashboard?.shoppingItems || []}
+                onPrefillExpense={() => window.scrollTo({ top: 320, behavior: 'smooth' })}
+              />
             </div>
           </div>
 
@@ -547,6 +553,14 @@ export default function ExpenseDashboard() {
                   />
                 </div>
                 <div className="flex gap-2">
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(`Join "${activeRoom.name}" on Roomie Finder to split expenses: ${window.location.origin}/expenses?inviteCode=${activeRoom.inviteCode}`)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn btn-p flex-1 justify-center text-xs sm:text-sm py-2.5 no-underline"
+                  >
+                    💬 WhatsApp
+                  </a>
                   <button
                     type="button"
                     onClick={() => {
@@ -554,16 +568,16 @@ export default function ExpenseDashboard() {
                       navigator.clipboard?.writeText(url);
                       toast.success('Join link copied!');
                     }}
-                    className="btn btn-p flex-1 justify-center text-sm py-2.5"
+                    className="btn btn-o flex-1 justify-center text-xs sm:text-sm py-2.5"
                   >
-                    📋 Copy Join Link
+                    📋 Copy
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowRoomQr(false)}
-                    className="btn btn-o text-sm py-2.5 px-4"
+                    className="btn btn-o text-xs sm:text-sm py-2.5 px-3"
                   >
-                    Close
+                    ✕
                   </button>
                 </div>
               </div>

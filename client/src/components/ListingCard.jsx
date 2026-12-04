@@ -112,11 +112,23 @@ export default function ListingCard({ listing, index = 0 }) {
           <p className="truncate" style={{ margin: "4px 0 12px", fontSize: "0.8125rem", color: "var(--tx2)" }}>
             📍 {listing.location}
           </p>
-          {listing.preferences && (
-            <span className="tag" style={{ marginBottom: 12 }}>
-              {listing.preferences}
-            </span>
-          )}
+          <div className="flex flex-wrap gap-1.5 mb-3">
+            {listing.preferences && (
+              <span className="tag text-[11px] py-0.5 px-2.5">
+                {listing.preferences}
+              </span>
+            )}
+            {listing.furnishing && (
+              <span className="tag text-[11px] py-0.5 px-2.5">
+                🛋️ {listing.furnishing}
+              </span>
+            )}
+            {listing.deposit !== null && listing.deposit !== undefined && (
+              <span className="tag text-[11px] py-0.5 px-2.5 tabular-nums">
+                Deposit ₹{Number(listing.deposit).toLocaleString()}
+              </span>
+            )}
+          </div>
           <div style={{
             marginTop: 4,
             padding: "8px 14px",
