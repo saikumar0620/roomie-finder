@@ -178,10 +178,10 @@ export default function ListingDetails() {
           <button
             type="button"
             onClick={() => setLightboxIdx(0)}
-            className="absolute bottom-4 right-4 z-20 px-3 py-1.5 rounded-full text-xs font-semibold text-white border-0 cursor-pointer"
+            className="absolute top-3 left-3 z-20 px-3 py-1.5 rounded-full text-xs font-semibold text-white border-0 cursor-pointer"
             style={{ background: "rgba(0,0,0,0.62)", backdropFilter: "blur(6px)" }}
           >
-            🔍 Fullscreen Gallery ({images.length})
+            🔍 Fullscreen ({images.length})
           </button>
         </div>
       )}
@@ -198,18 +198,66 @@ export default function ListingDetails() {
             <FavoriteButton listingId={data.$id} />
           </div>
 
-          {/* Mobile-only compact rent row */}
-          <div className="flex lg:hidden gap-3 flex-wrap mb-6">
-            <div style={{ background: "linear-gradient(135deg, var(--p), var(--sec))", borderRadius: 14, padding: "14px 20px", color: "#fff", minWidth: 140 }}>
-              <div style={{ fontSize: "0.75rem", opacity: 0.85, marginBottom: 2 }}>Monthly Rent</div>
-              <div className="tabular-nums" style={{ fontSize: "1.35rem", fontWeight: 700 }}>₹{data.rent?.toLocaleString()}</div>
-            </div>
-            {data.preferences && (
-              <div style={{ background: "var(--sur2)", borderRadius: 14, padding: "14px 20px", border: "1px solid var(--bdr)", minWidth: 130 }}>
-                <div style={{ fontSize: "0.75rem", color: "var(--tx2)", marginBottom: 2 }}>Preference</div>
-                <div style={{ fontSize: "1.05rem", fontWeight: 600, color: "var(--tx)", textTransform: "capitalize" }}>{data.preferences}</div>
+          {/* Mobile-only summary + share card */}
+          <div className="lg:hidden card p-4 mb-6 flex flex-col gap-3">
+            <div className="flex items-baseline justify-between gap-2">
+              <div>
+                <div className="text-xs font-medium" style={{ color: "var(--tx2)" }}>Monthly Rent</div>
+                <div className="text-2xl font-extrabold tabular-nums" style={{ color: "var(--p)" }}>
+                  ₹{data.rent?.toLocaleString()}
+                </div>
               </div>
-            )}
+              {data.isAvailable === false ? (
+                <span className="badge font-bold">Rented</span>
+              ) : (
+                <span
+                  className="text-xs font-bold px-2.5 py-1 rounded-full"
+                  style={{ background: "rgba(16,185,129,0.14)", color: "#059669" }}
+                >
+                  Available
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-2 text-xs">
+              {data.preferences && (
+                <span className="tag py-1 px-2.5 capitalize">👤 {data.preferences}</span>
+              )}
+              {data.furnishing && (
+                <span className="tag py-1 px-2.5">🛋️ {data.furnishing}</span>
+              )}
+              {data.deposit !== null && data.deposit !== undefined && (
+                <span className="tag py-1 px-2.5 tabular-nums">
+                  Deposit ₹{Number(data.deposit).toLocaleString()}
+                </span>
+              )}
+              {data.availableFrom && (
+                <span className="tag py-1 px-2.5">
+                  📅 From {new Date(data.availableFrom).toLocaleDateString("en-IN", { dateStyle: "medium" })}
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t" style={{ borderColor: "var(--bdr)" }}>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(`Check out this room on Roomie Finder: ${data.title} (₹${data.rent?.toLocaleString()}/mo) - ${window.location.href}`)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-o text-xs py-2 justify-center no-underline"
+              >
+                💬 WhatsApp
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(window.location.href);
+                  toast.success("Listing link copied!");
+                }}
+                className="btn btn-o text-xs py-2 justify-center"
+              >
+                📋 Copy Link
+              </button>
+            </div>
           </div>
 
           {/* Amenities */}
@@ -408,40 +456,9 @@ export default function ListingDetails() {
         </div>
       )}
 
-      {/* Mobile Sticky Bottom Action Bar (above mobile nav) */}
-      {user?.$id !== data.userId && (
-        <div
-          className="lg:hidden fixed bottom-16 inset-x-0 z-30 glass border-t px-4 py-2.5 flex items-center justify-between gap-2.5"
-          style={{ borderColor: "var(--bdr)" }}
-        >
-          <div className="min-w-0">
-            <div className="text-[11px] font-medium" style={{ color: "var(--tx2)" }}>Monthly Rent</div>
-            <div className="text-base font-extrabold tabular-nums truncate" style={{ color: "var(--p)" }}>
-              ₹{data.rent?.toLocaleString()}
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => (user ? setShowVisitModal(true) : navigate("/login"))}
-              className="btn btn-o text-xs py-2 px-3"
-            >
-              📅 Visit
-            </button>
-            <button
-              type="button"
-              onClick={handleContact}
-              className="btn btn-p text-xs py-2 px-4"
-            >
-              💬 Chat
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Mobile CTA + Visit + Report */}
       {user?.$id !== data.userId && (
-        <div className="flex lg:hidden flex-col sm:flex-row gap-3 pb-14">
+        <div className="flex lg:hidden flex-col sm:flex-row gap-3 pb-4">
           <button onClick={handleContact} className="btn btn-p flex-1" style={{ padding: "14px", fontSize: "1rem" }}>
             💬 Contact Owner
           </button>
