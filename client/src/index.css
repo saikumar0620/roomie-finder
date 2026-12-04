@@ -70,9 +70,16 @@ body {
   color: var(--tx);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
   transition: background 0.3s var(--ease), color 0.3s var(--ease);
   line-height: 1.6;
   font-size: 15px;
+}
+
+@media (max-width: 767px) {
+  main {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 #root {

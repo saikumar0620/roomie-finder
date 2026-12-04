@@ -394,9 +394,40 @@ export default function ListingDetails() {
         </div>
       )}
 
+      {/* Mobile Sticky Bottom Action Bar (above mobile nav) */}
+      {user?.$id !== data.userId && (
+        <div
+          className="lg:hidden fixed bottom-16 inset-x-0 z-30 glass border-t px-4 py-2.5 flex items-center justify-between gap-2.5"
+          style={{ borderColor: "var(--bdr)" }}
+        >
+          <div className="min-w-0">
+            <div className="text-[11px] font-medium" style={{ color: "var(--tx2)" }}>Monthly Rent</div>
+            <div className="text-base font-extrabold tabular-nums truncate" style={{ color: "var(--p)" }}>
+              ₹{data.rent?.toLocaleString()}
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => (user ? setShowVisitModal(true) : navigate("/login"))}
+              className="btn btn-o text-xs py-2 px-3"
+            >
+              📅 Visit
+            </button>
+            <button
+              type="button"
+              onClick={handleContact}
+              className="btn btn-p text-xs py-2 px-4"
+            >
+              💬 Chat
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Mobile CTA + Visit + Report */}
       {user?.$id !== data.userId && (
-        <div className="flex lg:hidden flex-col sm:flex-row gap-3">
+        <div className="flex lg:hidden flex-col sm:flex-row gap-3 pb-14">
           <button onClick={handleContact} className="btn btn-p flex-1" style={{ padding: "14px", fontSize: "1rem" }}>
             💬 Contact Owner
           </button>

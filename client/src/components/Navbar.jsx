@@ -420,20 +420,32 @@ export default function Navbar() {
             paddingBottom: "env(safe-area-inset-bottom, 0px)",
           }}
         >
-          <div className="flex items-center justify-around h-16 px-2">
+          <div className="flex items-center justify-around h-16 px-1.5">
             {mobileTabs.map((tab) => {
               const active = isActive(tab.to);
+              const isPost = tab.to === "/create";
               return (
                 <Link
                   key={tab.to}
                   to={tab.to}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="no-underline flex flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 rounded-xl relative min-w-[56px] transition-all active:scale-95"
+                  className="no-underline flex flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 rounded-2xl relative min-w-[54px] transition-all active:scale-95"
                   style={{
-                    color: active ? "var(--p)" : "var(--tx2)",
-                    background: active ? "var(--p-l)" : "transparent",
+                    color: isPost ? "#fff" : active ? "var(--p)" : "var(--tx2)",
+                    background: isPost
+                      ? "linear-gradient(135deg, var(--p), var(--sec))"
+                      : active
+                        ? "var(--p-l)"
+                        : "transparent",
+                    boxShadow: isPost ? "0 4px 12px var(--p-glow)" : "none",
                   }}
                 >
+                  {active && !isPost && (
+                    <span
+                      className="absolute -top-1 w-5 h-0.5 rounded-full"
+                      style={{ background: "var(--p)" }}
+                    />
+                  )}
                   <span className="text-lg leading-none">{tab.icon}</span>
                   <span className="text-[11px] font-semibold leading-tight">
                     {tab.label}

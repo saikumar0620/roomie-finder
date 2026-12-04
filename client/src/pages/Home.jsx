@@ -191,7 +191,7 @@ export default function Home() {
       {/* Floating Quick-Bar when scrolled down */}
       {showStickyBar && (
         <div
-          className="modal-pop fixed top-16 sm:top-[68px] left-1/2 -translate-x-1/2 z-30 glass rounded-full px-3 py-1.5 flex items-center gap-2 border shadow-lg max-w-[92vw] overflow-x-auto no-scrollbar"
+          className="modal-pop fixed top-[60px] sm:top-[68px] left-1/2 -translate-x-1/2 z-30 glass rounded-full px-2 sm:px-3 py-1 sm:py-1.5 flex items-center gap-1 sm:gap-2 border shadow-lg max-w-[94vw] overflow-x-auto no-scrollbar"
           style={{ borderColor: "var(--bdr)", boxShadow: "var(--sh2)" }}
         >
           <button
@@ -466,7 +466,7 @@ export default function Home() {
               </button>
             )}
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+          <div className="flex md:grid md:grid-cols-5 gap-3 overflow-x-auto md:overflow-visible snap-x snap-mandatory no-scrollbar pb-1">
             {FEATURED_AREAS.map((area) => {
               const active = urlLocation.toLowerCase() === area.name.toLowerCase();
               return (
@@ -477,7 +477,7 @@ export default function Home() {
                     setSearchParams({ location: area.name }, { replace: true });
                     listingsTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
                   }}
-                  className="card p-3.5 text-left cursor-pointer border"
+                  className="card p-3.5 text-left cursor-pointer border shrink-0 w-[148px] md:w-auto snap-start"
                   style={{
                     borderColor: active ? "var(--p)" : "var(--bdr)",
                     background: active ? "var(--p-l)" : "var(--sur)",
@@ -497,7 +497,7 @@ export default function Home() {
           <p className="text-xs sm:text-sm m-0 mb-5" style={{ color: "var(--tx2)" }}>
             From finding a verified flat to splitting monthly bills effortlessly
           </p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="flex md:grid md:grid-cols-3 gap-4 overflow-x-auto md:overflow-visible snap-x snap-mandatory no-scrollbar pb-1">
             {[
               {
                 step: "01",
@@ -518,7 +518,7 @@ export default function Home() {
                 desc: "Create a shared expense room, track recurring bills, assign chores, and settle via UPI.",
               },
             ].map((item) => (
-              <div key={item.step} className="card p-5">
+              <div key={item.step} className="card p-5 shrink-0 w-[270px] md:w-auto snap-start">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-2xl">{item.icon}</span>
                   <span className="badge text-[11px] font-bold">Step {item.step}</span>
