@@ -19,15 +19,20 @@ export default function RecurringBills({ roomId, bills: billsProp }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!amount || !description || !nextDueDate) {
+    const parsedAmount = parseFloat(amount);
+    if (!amount || !description.trim() || !nextDueDate) {
       toast.error('Please fill all fields');
+      return;
+    }
+    if (Number.isNaN(parsedAmount) || parsedAmount <= 0) {
+      toast.error('Please enter a valid positive amount');
       return;
     }
 
     try {
       await createBillMutation.mutateAsync({
-        amount: parseFloat(amount),
-        description,
+        amount: parsedAmount,
+        description: description.trim(),
         interval,
         due_date: new Date(nextDueDate).toISOString(),
         room_id: roomId,
@@ -36,8 +41,9 @@ export default function RecurringBills({ roomId, bills: billsProp }) {
       setShowForm(false);
       setAmount('');
       setDescription('');
-    } catch (error) {
-      console.error(error);
+      setNextDueDate('');
+    } catch {
+      // Error toast handled by useCreateRecurringBill
     }
   };
 

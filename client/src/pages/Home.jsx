@@ -8,6 +8,15 @@ import { getPublicSocket } from "../services/socket";
 import ListingCard from "../components/ListingCard";
 import Filters from "../components/Filters";
 import ListingSkeleton from "../components/ListingSkeleton";
+import ListingsMapView from "../components/ListingsMapView";
+
+const FEATURED_AREAS = [
+  { name: "Koramangala", city: "Bangalore", icon: "🌆" },
+  { name: "Indiranagar", city: "Bangalore", icon: "☕" },
+  { name: "HSR Layout", city: "Bangalore", icon: "🌳" },
+  { name: "Madhapur", city: "Hyderabad", icon: "💼" },
+  { name: "Bandra", city: "Mumbai", icon: "🌊" },
+];
 
 export default function Home() {
   const { user } = useAuthStore();
@@ -19,6 +28,7 @@ export default function Home() {
     [filters, urlLocation]
   );
   const [locatingNearby, setLocatingNearby] = useState(false);
+  const [viewMode, setViewMode] = useState("grid");
   const [newListingsCount, setNewListingsCount] = useState(0);
   const listingsTopRef = useRef(null);
   const queryClient = useQueryClient();
@@ -150,7 +160,7 @@ export default function Home() {
       )}
       <div ref={listingsTopRef} />
       {/* Hero */}
-      <div className="fade-up text-center mb-6 sm:mb-12 mt-1 sm:mt-4">
+      <div className="fade-up hero-glow text-center mb-6 sm:mb-12 mt-1 sm:mt-4">
         <span
           className="badge"
           style={{
@@ -185,6 +195,17 @@ export default function Home() {
         >
           Discover verified roommates, browse listings, and message owners — all in one place.
         </p>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-xs font-medium" style={{ color: "var(--tx2)" }}>
+          <span className="px-3 py-1 rounded-full border" style={{ background: "var(--sur)", borderColor: "var(--bdr)" }}>
+            ✓ Verified Profiles
+          </span>
+          <span className="px-3 py-1 rounded-full border" style={{ background: "var(--sur)", borderColor: "var(--bdr)" }}>
+            💬 Instant Chat
+          </span>
+          <span className="px-3 py-1 rounded-full border" style={{ background: "var(--sur)", borderColor: "var(--bdr)" }}>
+            💸 Smart Bill Split
+          </span>
+        </div>
       </div>
 
       {/* Search & Nearby Filters */}
@@ -237,13 +258,52 @@ export default function Home() {
 
           return (
             <>
-              {isNearbyActive && listings.length > 0 && (
-                <div className="flex items-center justify-between mb-4 px-1 text-sm" style={{ color: "var(--tx2)" }}>
-                  <span>
-                    📍 Showing <strong style={{ color: "var(--tx)" }}>{totalCount}</strong>{" "}
-                    room{totalCount !== 1 ? "s" : ""} within{" "}
-                    <strong style={{ color: "var(--p)" }}>{radiusKm} km</strong> • sorted nearest first
-                  </span>
+              {listings.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-5 px-1">
+                  <div className="text-sm" style={{ color: "var(--tx2)" }}>
+                    {isNearbyActive ? (
+                      <span>
+                        📍 Showing <strong style={{ color: "var(--tx)" }}>{totalCount}</strong>{" "}
+                        room{totalCount !== 1 ? "s" : ""} within{" "}
+                        <strong style={{ color: "var(--p)" }}>{radiusKm} km</strong> • nearest first
+                      </span>
+                    ) : (
+                      <span>
+                        Showing <strong style={{ color: "var(--tx)" }}>{listings.length}</strong> of{" "}
+                        <strong style={{ color: "var(--tx)" }}>{totalCount}</strong> available room{totalCount !== 1 ? "s" : ""}
+                      </span>
+                    )}
+                  </div>
+
+                  <div
+                    className="inline-flex items-center p-1 rounded-xl border"
+                    style={{ background: "var(--sur2)", borderColor: "var(--bdr)" }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("grid")}
+                      className="border-0 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer transition-all"
+                      style={{
+                        background: viewMode === "grid" ? "var(--sur)" : "transparent",
+                        color: viewMode === "grid" ? "var(--p)" : "var(--tx2)",
+                        boxShadow: viewMode === "grid" ? "var(--sh1)" : "none",
+                      }}
+                    >
+                      ⊞ Grid
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("map")}
+                      className="border-0 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer transition-all"
+                      style={{
+                        background: viewMode === "map" ? "var(--sur)" : "transparent",
+                        color: viewMode === "map" ? "var(--p)" : "var(--tx2)",
+                        boxShadow: viewMode === "map" ? "var(--sh1)" : "none",
+                      }}
+                    >
+                      🗺️ Map
+                    </button>
+                  </div>
                 </div>
               )}
 
@@ -288,11 +348,15 @@ export default function Home() {
                 </div>
               ) : (
                 <>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: 24 }}>
-                    {listings.map((l) => (
-                      <ListingCard key={l.$id} listing={l} />
-                    ))}
-                  </div>
+                  {viewMode === "map" ? (
+                    <ListingsMapView listings={listings} />
+                  ) : (
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: 24 }}>
+                      {listings.map((l) => (
+                        <ListingCard key={l.$id} listing={l} />
+                      ))}
+                    </div>
+                  )}
 
                   {hasNextPage && (
                     <div style={{ textAlign: "center", marginTop: 48 }}>
@@ -311,6 +375,93 @@ export default function Home() {
             </>
           );
         })()}
+
+      {/* Featured Neighborhoods + How It Works */}
+      <section className="mt-14 pt-10 border-t" style={{ borderColor: "var(--bdr)" }}>
+        <div className="mb-8">
+          <div className="flex flex-wrap items-end justify-between gap-2 mb-4">
+            <div>
+              <h2 className="section-title text-lg sm:text-xl m-0">Popular Neighborhoods</h2>
+              <p className="text-xs sm:text-sm m-0 mt-1" style={{ color: "var(--tx2)" }}>
+                Jump straight into high-demand roommate hubs
+              </p>
+            </div>
+            {urlLocation && (
+              <button
+                type="button"
+                onClick={() => setSearchParams({}, { replace: true })}
+                className="btn btn-ghost text-xs py-1 px-2.5"
+              >
+                Clear area filter ✕
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+            {FEATURED_AREAS.map((area) => {
+              const active = urlLocation.toLowerCase() === area.name.toLowerCase();
+              return (
+                <button
+                  key={area.name}
+                  type="button"
+                  onClick={() => {
+                    setSearchParams({ location: area.name }, { replace: true });
+                    listingsTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                  className="card p-3.5 text-left cursor-pointer border"
+                  style={{
+                    borderColor: active ? "var(--p)" : "var(--bdr)",
+                    background: active ? "var(--p-l)" : "var(--sur)",
+                  }}
+                >
+                  <div className="text-xl mb-1.5">{area.icon}</div>
+                  <div className="font-semibold text-sm" style={{ color: "var(--tx)" }}>{area.name}</div>
+                  <div className="text-[11px]" style={{ color: "var(--tx2)" }}>{area.city}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-10">
+          <h2 className="section-title text-lg sm:text-xl m-0 mb-1">How Roomie Finder Works</h2>
+          <p className="text-xs sm:text-sm m-0 mb-5" style={{ color: "var(--tx2)" }}>
+            From finding a verified flat to splitting monthly bills effortlessly
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[
+              {
+                step: "01",
+                icon: "🔍",
+                title: "Browse & Filter Smartly",
+                desc: "Search by budget, amenities, GPS Near Me radius, or interactive price pins on the map.",
+              },
+              {
+                step: "02",
+                icon: "✨",
+                title: "AI Fit & Verified Chat",
+                desc: "Spot overpriced deals or hidden costs with AI insights, then message hosts live in one click.",
+              },
+              {
+                step: "03",
+                icon: "💸",
+                title: "Split Rent & Chores",
+                desc: "Create a shared expense room, track recurring bills, assign chores, and settle via UPI.",
+              },
+            ].map((item) => (
+              <div key={item.step} className="card p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-2xl">{item.icon}</span>
+                  <span className="badge text-[11px] font-bold">Step {item.step}</span>
+                </div>
+                <h3 className="text-base font-bold m-0 mb-1.5">{item.title}</h3>
+                <p className="text-xs sm:text-sm m-0 leading-relaxed" style={{ color: "var(--tx2)" }}>
+                  {item.desc}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

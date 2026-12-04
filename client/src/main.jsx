@@ -26,6 +26,20 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   // Wrap your application with ThemeProvider
   <QueryClientProvider client={queryClient}>
     <App />
-    <Toaster position="top-right" reverseOrder={false} />
+    <Toaster
+      position="top-right"
+      reverseOrder={false}
+      toastOptions={{
+        style: {
+          background: "var(--sur)",
+          color: "var(--tx)",
+          border: "1px solid var(--bdr)",
+          borderRadius: "14px",
+          boxShadow: "var(--sh2)",
+          fontSize: "0.875rem",
+          fontWeight: 500,
+        },
+      }}
+    />
   </QueryClientProvider>
 );

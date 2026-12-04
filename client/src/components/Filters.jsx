@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import toast from "react-hot-toast";
 import LocationAutocomplete from "./LocationAutocomplete";
 
@@ -40,6 +40,19 @@ export default function Filters({
   const [amenities, setAmenities] = useState([]);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [mobileExpanded, setMobileExpanded] = useState(false);
+  const locationWrapRef = useRef(null);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key !== "/") return;
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      e.preventDefault();
+      locationWrapRef.current?.querySelector("input")?.focus();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const activeAdvancedCount =
     (minRent ? 1 : 0) +
@@ -210,8 +223,17 @@ export default function Filters({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-        <div className="sm:col-span-2 lg:col-span-3 order-1 lg:order-3">
-          <label className="lbl">Location</label>
+        <div ref={locationWrapRef} className="sm:col-span-2 lg:col-span-3 order-1 lg:order-3">
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="lbl m-0">Location</label>
+            <kbd
+              className="hidden lg:inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded border"
+              style={{ background: "var(--sur2)", borderColor: "var(--bdr)", color: "var(--tx3)" }}
+              title="Press / to search"
+            >
+              /
+            </kbd>
+          </div>
           <LocationAutocomplete
             value={location}
             onChange={setLocation}

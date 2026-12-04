@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { getListingById, getFilePreview, reportListing, requestVisit, getListingAiInsights } from "../services/listing.service";
@@ -16,6 +16,18 @@ const REPORT_REASONS = [
   "Other",
 ];
 
+const AMENITY_ICONS = {
+  WiFi: "📶",
+  AC: "❄️",
+  Gym: "🏋️",
+  Parking: "🚗",
+  "Attached Washroom": "🚿",
+  "Washing Machine": "🧺",
+  "Power Backup": "⚡",
+  Geyser: "♨️",
+  Balcony: "🪴",
+};
+
 export default function ListingDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -30,6 +42,16 @@ export default function ListingDetails() {
   const [requestingVisit, setRequestingVisit] = useState(false);
   const [aiInsights, setAiInsights] = useState(null);
   const [loadingAi, setLoadingAi] = useState(false);
+  const [lightboxIdx, setLightboxIdx] = useState(null);
+
+  useEffect(() => {
+    if (lightboxIdx === null) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") setLightboxIdx(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightboxIdx]);
 
   const handleRunAiCheck = async () => {
     setLoadingAi(true);
@@ -142,10 +164,10 @@ export default function ListingDetails() {
   const images = (data.images || []).map((imgId) => getFilePreview(imgId).toString());
 
   return (
-    <div className="wrap fade-up" style={{ paddingTop: 40, paddingBottom: 60, maxWidth: 860 }}>
+    <div className="wrap fade-up" style={{ paddingTop: 40, paddingBottom: 60, maxWidth: 1080 }}>
       {/* Image carousel */}
       {images.length > 0 && (
-        <div className="mb-8">
+        <div className="mb-8 relative">
           <ImageCarousel
             images={images}
             alt={data.title}
@@ -153,50 +175,61 @@ export default function ListingDetails() {
             rounded="rounded-2xl"
             showThumbnails
           />
+          <button
+            type="button"
+            onClick={() => setLightboxIdx(0)}
+            className="absolute bottom-4 right-4 z-20 px-3 py-1.5 rounded-full text-xs font-semibold text-white border-0 cursor-pointer"
+            style={{ background: "rgba(0,0,0,0.62)", backdropFilter: "blur(6px)" }}
+          >
+            🔍 Fullscreen Gallery ({images.length})
+          </button>
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 16, alignItems: "flex-start", marginBottom: 24 }}>
-        <div>
-          <h1 style={{ fontSize: "1.75rem", margin: "0 0 6px" }}>{data.title}</h1>
-          <p style={{ color: "var(--tx2)", fontSize: "0.9375rem", margin: 0, display: "flex", alignItems: "center", gap: 6 }}>
-            📍 {data.location}
-          </p>
-        </div>
-        <FavoriteButton listingId={data.$id} />
-      </div>
-
-      {/* Stats row */}
-      <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginBottom: 28 }}>
-        <div style={{ background: "linear-gradient(135deg, var(--p), var(--sec))", borderRadius: 14, padding: "16px 24px", color: "#fff", minWidth: 140 }}>
-          <div style={{ fontSize: "0.75rem", opacity: 0.8, marginBottom: 4 }}>Monthly Rent</div>
-          <div style={{ fontSize: "1.5rem", fontWeight: 700 }}>₹{data.rent?.toLocaleString()}</div>
-        </div>
-        {data.preferences && (
-          <div style={{ background: "var(--sur2)", borderRadius: 14, padding: "16px 24px", border: "1px solid var(--bdr)", minWidth: 140 }}>
-            <div style={{ fontSize: "0.75rem", color: "var(--tx2)", marginBottom: 4 }}>Preference</div>
-            <div style={{ fontSize: "1.125rem", fontWeight: 600, color: "var(--tx)", textTransform: "capitalize" }}>{data.preferences}</div>
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-8 items-start">
+        <div className="min-w-0">
+          <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 16, alignItems: "flex-start", marginBottom: 24 }}>
+            <div>
+              <h1 style={{ fontSize: "1.75rem", margin: "0 0 6px" }}>{data.title}</h1>
+              <p style={{ color: "var(--tx2)", fontSize: "0.9375rem", margin: 0, display: "flex", alignItems: "center", gap: 6 }}>
+                📍 {data.location}
+              </p>
+            </div>
+            <FavoriteButton listingId={data.$id} />
           </div>
-        )}
-      </div>
 
-      {/* Amenities */}
-      {data.amenities && data.amenities.length > 0 && (
-        <div style={{ marginBottom: 32 }}>
-          <h2 style={{ fontSize: "1.0625rem", marginBottom: 12 }}>Amenities</h2>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-            {data.amenities.split(",").map(a => a.trim()).filter(Boolean).map(amenity => (
-              <span key={amenity} style={{
-                background: "var(--sur)", border: "1px solid var(--bdr)",
-                padding: "8px 16px", borderRadius: 20, fontSize: "0.875rem",
-                display: "flex", alignItems: "center", gap: 6
-              }}>
-                <span style={{ color: "var(--p)" }}>✓</span> {amenity}
-              </span>
-            ))}
+          {/* Mobile-only compact rent row */}
+          <div className="flex lg:hidden gap-3 flex-wrap mb-6">
+            <div style={{ background: "linear-gradient(135deg, var(--p), var(--sec))", borderRadius: 14, padding: "14px 20px", color: "#fff", minWidth: 140 }}>
+              <div style={{ fontSize: "0.75rem", opacity: 0.85, marginBottom: 2 }}>Monthly Rent</div>
+              <div className="tabular-nums" style={{ fontSize: "1.35rem", fontWeight: 700 }}>₹{data.rent?.toLocaleString()}</div>
+            </div>
+            {data.preferences && (
+              <div style={{ background: "var(--sur2)", borderRadius: 14, padding: "14px 20px", border: "1px solid var(--bdr)", minWidth: 130 }}>
+                <div style={{ fontSize: "0.75rem", color: "var(--tx2)", marginBottom: 2 }}>Preference</div>
+                <div style={{ fontSize: "1.05rem", fontWeight: 600, color: "var(--tx)", textTransform: "capitalize" }}>{data.preferences}</div>
+              </div>
+            )}
           </div>
-        </div>
-      )}
+
+          {/* Amenities */}
+          {data.amenities && data.amenities.length > 0 && (
+            <div style={{ marginBottom: 28 }}>
+              <h2 style={{ fontSize: "1.0625rem", marginBottom: 12 }}>Amenities</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {data.amenities.split(",").map(a => a.trim()).filter(Boolean).map(amenity => (
+                  <span key={amenity} style={{
+                    background: "var(--sur)", border: "1px solid var(--bdr)",
+                    padding: "10px 14px", borderRadius: 12, fontSize: "0.875rem",
+                    display: "flex", alignItems: "center", gap: 8
+                  }}>
+                    <span>{AMENITY_ICONS[amenity] || "✓"}</span>
+                    <span className="truncate">{amenity}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
 
       {/* Description */}
       <div style={{ background: "var(--sur)", border: "1px solid var(--bdr)", borderRadius: 16, padding: "20px 24px", marginBottom: 24 }}>
@@ -361,9 +394,9 @@ export default function ListingDetails() {
         </div>
       )}
 
-      {/* CTA + Visit + Report */}
+      {/* Mobile CTA + Visit + Report */}
       {user?.$id !== data.userId && (
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex lg:hidden flex-col sm:flex-row gap-3">
           <button onClick={handleContact} className="btn btn-p flex-1" style={{ padding: "14px", fontSize: "1rem" }}>
             💬 Contact Owner
           </button>
@@ -383,6 +416,124 @@ export default function ListingDetails() {
           >
             🚩 Report
           </button>
+        </div>
+      )}
+        </div>
+
+        {/* Sticky Desktop Summary Sidebar */}
+        <aside className="hidden lg:block lg:sticky lg:top-24">
+          <div className="card p-6 flex flex-col gap-4" style={{ boxShadow: "var(--sh2)" }}>
+            <div className="flex items-baseline justify-between">
+              <div>
+                <div className="text-xs font-medium" style={{ color: "var(--tx2)" }}>Monthly Rent</div>
+                <div className="text-3xl font-extrabold tabular-nums" style={{ color: "var(--p)" }}>
+                  ₹{data.rent?.toLocaleString()}
+                </div>
+              </div>
+              {data.isAvailable === false ? (
+                <span className="badge font-bold">Rented</span>
+              ) : (
+                <span
+                  className="text-xs font-bold px-2.5 py-1 rounded-full"
+                  style={{ background: "rgba(16,185,129,0.14)", color: "#059669" }}
+                >
+                  Available
+                </span>
+              )}
+            </div>
+
+            {data.preferences && (
+              <div className="p-3 rounded-xl flex items-center justify-between text-xs" style={{ background: "var(--sur2)" }}>
+                <span style={{ color: "var(--tx2)" }}>Preferred Roommate</span>
+                <strong className="capitalize" style={{ color: "var(--tx)" }}>{data.preferences}</strong>
+              </div>
+            )}
+
+            <div className="p-3 rounded-xl flex items-center justify-between text-xs" style={{ background: "var(--sur2)" }}>
+              <span style={{ color: "var(--tx2)" }}>Host</span>
+              <strong style={{ color: "var(--tx)" }}>
+                {data.ownerName || "Owner"} {data.ownerVerified ? "✓" : ""}
+              </strong>
+            </div>
+
+            {user?.$id !== data.userId ? (
+              <div className="flex flex-col gap-2.5 pt-1">
+                <button onClick={handleContact} className="btn btn-p w-full py-3.5 text-sm">
+                  💬 Contact Owner
+                </button>
+                <button
+                  type="button"
+                  onClick={() => (user ? setShowVisitModal(true) : navigate("/login"))}
+                  className="btn btn-o w-full py-3 text-sm"
+                >
+                  📅 Request Room Visit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => (user ? setShowReportModal(true) : navigate("/login"))}
+                  className="btn btn-ghost w-full py-2 text-xs"
+                >
+                  🚩 Report Listing
+                </button>
+              </div>
+            ) : (
+              <Link to={`/edit/${data.$id}`} className="btn btn-o w-full py-3 text-sm no-underline justify-center">
+                ✏️ Edit Your Listing
+              </Link>
+            )}
+          </div>
+        </aside>
+      </div>
+
+      {/* Fullscreen Photo Lightbox */}
+      {lightboxIdx !== null && images.length > 0 && (
+        <div
+          onClick={() => setLightboxIdx(null)}
+          className="modal-backdrop fixed inset-0 z-[120] flex flex-col items-center justify-center p-4"
+          style={{ background: "rgba(0,0,0,0.9)", backdropFilter: "blur(6px)" }}
+        >
+          <div className="w-full max-w-4xl flex items-center justify-between text-white mb-3">
+            <span className="text-xs sm:text-sm font-semibold">
+              {lightboxIdx + 1} / {images.length} — {data.title}
+            </span>
+            <button
+              type="button"
+              onClick={() => setLightboxIdx(null)}
+              className="btn btn-o text-xs py-1.5 px-3 text-white border-white/30"
+            >
+              Close ✕
+            </button>
+          </div>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-4xl h-[65vh] flex items-center justify-center"
+          >
+            <img
+              src={images[lightboxIdx]}
+              alt={`${data.title} ${lightboxIdx + 1}`}
+              className="max-h-full max-w-full object-contain rounded-xl"
+            />
+            {images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setLightboxIdx((lightboxIdx - 1 + images.length) % images.length)}
+                  className="absolute left-2 w-10 h-10 rounded-full text-white text-xl border-0 cursor-pointer"
+                  style={{ background: "rgba(0,0,0,0.6)" }}
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLightboxIdx((lightboxIdx + 1) % images.length)}
+                  className="absolute right-2 w-10 h-10 rounded-full text-white text-xl border-0 cursor-pointer"
+                  style={{ background: "rgba(0,0,0,0.6)" }}
+                >
+                  ›
+                </button>
+              </>
+            )}
+          </div>
         </div>
       )}
 

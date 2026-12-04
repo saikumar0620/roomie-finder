@@ -340,7 +340,7 @@ export default function Navbar() {
       {showLogoutConfirm && (
         <div
           onClick={() => setShowLogoutConfirm(false)}
-          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6"
+          className="modal-backdrop fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6"
           style={{
             background: "rgba(0,0,0,0.5)",
             backdropFilter: "blur(4px)",
@@ -348,7 +348,7 @@ export default function Navbar() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="fade-up w-full sm:w-[400px] rounded-t-3xl sm:rounded-2xl text-center px-6 pt-3 sm:pt-8"
+            className="modal-pop w-full sm:w-[400px] rounded-t-3xl sm:rounded-2xl text-center px-6 pt-3 sm:pt-8"
             style={{
               background: "var(--sur)",
               border: "1px solid var(--bdr)",
@@ -403,7 +403,7 @@ export default function Navbar() {
                   key={tab.to}
                   to={tab.to}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="no-underline flex flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 rounded-xl relative min-w-[56px] transition-colors"
+                  className="no-underline flex flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 rounded-xl relative min-w-[56px] transition-all active:scale-95"
                   style={{
                     color: active ? "var(--p)" : "var(--tx2)",
                     background: active ? "var(--p-l)" : "transparent",

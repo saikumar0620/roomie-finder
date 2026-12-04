@@ -12,7 +12,7 @@ export default function ListingCard({ listing }) {
     <Link to={`/listing/${listing.$id}`} style={{ textDecoration: "none", display: "block" }}>
       <div className="card fade-up" style={{ cursor: "pointer" }}>
         {/* Image Carousel */}
-        <div style={{ position: "relative", overflow: "hidden", height: 200 }}>
+        <div className="skel" style={{ position: "relative", overflow: "hidden", height: 200, borderRadius: 0 }}>
           <ImageCarousel
             images={imageUrls}
             alt={listing.title}
@@ -42,7 +42,7 @@ export default function ListingCard({ listing }) {
             </div>
           )}
           {/* Rent badge */}
-          <div style={{
+          <div className="tabular-nums" style={{
             position: "absolute", bottom: 12, left: 14,
             background: "rgba(255,255,255,0.92)",
             backdropFilter: "blur(12px)",
@@ -103,7 +103,7 @@ export default function ListingCard({ listing }) {
               </span>
             )}
           </div>
-          <p style={{ margin: "4px 0 12px", fontSize: "0.8125rem", color: "var(--tx2)", display: "flex", alignItems: "center", gap: 4 }}>
+          <p className="truncate" style={{ margin: "4px 0 12px", fontSize: "0.8125rem", color: "var(--tx2)" }}>
             📍 {listing.location}
           </p>
           {listing.preferences && (

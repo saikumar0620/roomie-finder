@@ -16,6 +16,8 @@ export default function Chat() {
   const { data: messages = [] } = useMessages(id);
   const [text, setText] = useState(() => searchParams.get("prefill") || "");
   const [sending, setSending] = useState(false);
+  const [showScrollDown, setShowScrollDown] = useState(false);
+  const scrollAreaRef = useRef(null);
   const bottomRef = useRef(null);
 
   const onlineUsers = useOnlineUsers(!!user);
@@ -132,10 +134,9 @@ export default function Chat() {
 
         {conversation?.listingId !== "general" && conversation?.listingIsAvailable === false && (
           <div
-            className="px-5 py-2.5 text-xs sm:text-sm font-medium flex items-center gap-2"
+            className="px-5 py-2.5 text-xs sm:text-sm font-medium flex items-center gap-2 text-amber-800 dark:text-amber-300"
             style={{
               background: "rgba(245, 158, 11, 0.12)",
-              color: "#b45309",
               borderBottom: "1px solid rgba(245, 158, 11, 0.25)",
             }}
           >
@@ -147,7 +148,17 @@ export default function Chat() {
         )}
 
         {/* Messages */}
-        <div style={{ flex: 1, overflowY: "auto", padding: "20px 24px", display: "flex", flexDirection: "column", gap: 12 }}>
+        <div className="relative flex-1 overflow-hidden flex flex-col">
+          <div
+            ref={scrollAreaRef}
+            onScroll={() => {
+              const el = scrollAreaRef.current;
+              if (!el) return;
+              const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+              setShowScrollDown(distFromBottom > 120);
+            }}
+            style={{ flex: 1, overflowY: "auto", padding: "20px 24px", display: "flex", flexDirection: "column", gap: 12 }}
+          >
           {messages.length === 0 && (
             <div style={{ textAlign: "center", color: "var(--tx3)", fontSize: "0.875rem", marginTop: "auto", marginBottom: "auto" }}>
               <div style={{ fontSize: 32, marginBottom: 8 }}>👋</div>
@@ -192,6 +203,16 @@ export default function Chat() {
             </div>
           )}
           <div ref={bottomRef} />
+          </div>
+          {showScrollDown && (
+            <button
+              type="button"
+              onClick={() => bottomRef.current?.scrollIntoView({ behavior: "smooth" })}
+              className="modal-pop btn btn-p text-xs py-1.5 px-3 rounded-full shadow-md absolute bottom-3 left-1/2 -translate-x-1/2"
+            >
+              ↓ Latest messages
+            </button>
+          )}
         </div>
 
         {/* Input */}

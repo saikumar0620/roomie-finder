@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 @import "tailwindcss";
 
 @variant dark (&:where(.dark, .dark *));
@@ -81,10 +81,16 @@ body {
 }
 
 h1,h2,h3,h4,h5,h6 {
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.02em;
   color: var(--tx);
+}
+
+::selection {
+  background: var(--p-l);
+  color: var(--p);
 }
 
 /* ── Scrollbar ───────────────────────────────── */
@@ -289,6 +295,7 @@ h1,h2,h3,h4,h5,h6 {
   border-radius: 100px;
   font-size: 0.75rem;
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
   background: var(--p-l);
   color: var(--p);
   border: 1px solid rgba(225,29,72,0.15);
@@ -452,6 +459,20 @@ h1,h2,h3,h4,h5,h6 {
 .group:hover .logo-badge,
 .logo-badge:hover {
   transform: rotate(-6deg) scale(1.06);
+}
+
+.hero-glow {
+  position: relative;
+}
+.hero-glow::before {
+  content: "";
+  position: absolute;
+  inset: -24px -16px auto;
+  height: 240px;
+  background: radial-gradient(ellipse at 50% 35%, var(--p-glow) 0%, rgba(245, 158, 11, 0.08) 45%, transparent 75%);
+  pointer-events: none;
+  z-index: -1;
+  filter: blur(20px);
 }
 
 /* Respect user's reduced motion preference */

@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../../store/useAuthStore';
+import { calculateNetBalances } from '../../utils/expenseMath';
 import { acceptInviteByToken, joinRoomByCode } from '../../services/expense.service';
 import {
   useUserRooms,
@@ -97,6 +98,21 @@ export default function ExpenseDashboard() {
     isLoading: isLoadingDash,
     isFetching: isFetchingDash,
   } = useRoomDashboard(activeRoomId);
+
+  const analytics = useMemo(() => {
+    const exps = dashboard?.expenses || [];
+    const shs = dashboard?.shares || [];
+    const totalSpend = exps.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+    const balances = calculateNetBalances(exps, shs);
+    const myBalance = Math.round(((user?.$id ? balances[user.$id] : 0) || 0) * 100) / 100;
+    const byCategory = {};
+    exps.forEach((e) => {
+      const cat = e.category || 'Other';
+      byCategory[cat] = (byCategory[cat] || 0) + Number(e.amount || 0);
+    });
+    const categories = Object.entries(byCategory).sort((a, b) => b[1] - a[1]);
+    return { totalSpend, myBalance, categories };
+  }, [dashboard?.expenses, dashboard?.shares, user]);
 
   if (!user) {
     return (
@@ -405,6 +421,77 @@ export default function ExpenseDashboard() {
                 {addMemberMutation.isPending ? 'Sending...' : 'Send Invite'}
               </button>
             </form>
+          </div>
+
+          {/* Room Analytics Summary + Category Breakdown */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 fade-up">
+            <div className="card p-5">
+              <div className="text-xs font-semibold uppercase tracking-wider text-[var(--tx2)] mb-1">
+                Total Room Spend
+              </div>
+              <div className="text-2xl font-extrabold tabular-nums text-[var(--tx)]">
+                ₹{analytics.totalSpend.toLocaleString()}
+              </div>
+              <div className="text-xs text-[var(--tx3)] mt-1">
+                Across {(dashboard?.expenses || []).length} logged expense{(dashboard?.expenses || []).length === 1 ? '' : 's'}
+              </div>
+            </div>
+
+            <div className="card p-5">
+              <div className="text-xs font-semibold uppercase tracking-wider text-[var(--tx2)] mb-1">
+                Your Net Balance
+              </div>
+              <div
+                className="text-2xl font-extrabold tabular-nums"
+                style={{
+                  color:
+                    analytics.myBalance > 0
+                      ? '#10b981'
+                      : analytics.myBalance < 0
+                        ? 'var(--p)'
+                        : 'var(--tx)',
+                }}
+              >
+                {analytics.myBalance > 0
+                  ? `+₹${analytics.myBalance.toFixed(2)}`
+                  : analytics.myBalance < 0
+                    ? `-₹${Math.abs(analytics.myBalance).toFixed(2)}`
+                    : '₹0.00'}
+              </div>
+              <div className="text-xs text-[var(--tx3)] mt-1">
+                {analytics.myBalance > 0
+                  ? 'Roommates owe you'
+                  : analytics.myBalance < 0
+                    ? 'You owe roommates'
+                    : 'All settled up ✓'}
+              </div>
+            </div>
+
+            <div className="card p-5">
+              <div className="text-xs font-semibold uppercase tracking-wider text-[var(--tx2)] mb-2">
+                Category Breakdown
+              </div>
+              {analytics.categories.length === 0 ? (
+                <p className="text-xs text-[var(--tx3)] m-0">No expenses logged yet.</p>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {analytics.categories.slice(0, 3).map(([cat, amt]) => {
+                    const pct = analytics.totalSpend > 0 ? Math.round((amt / analytics.totalSpend) * 100) : 0;
+                    return (
+                      <div key={cat}>
+                        <div className="flex justify-between text-xs mb-0.5">
+                          <span className="font-medium text-[var(--tx)]">{cat}</span>
+                          <span className="tabular-nums text-[var(--tx2)]">₹{amt.toLocaleString()} ({pct}%)</span>
+                        </div>
+                        <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--sur2)' }}>
+                          <div className="h-full rounded-full" style={{ width: `${pct}%`, background: 'var(--p)' }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">

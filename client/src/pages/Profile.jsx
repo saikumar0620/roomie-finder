@@ -253,6 +253,52 @@ export default function Profile() {
             )}
           </div>
         </div>
+
+        {/* Profile Completion & Quick Stats */}
+        {(() => {
+          const checks = [
+            Boolean(profile?.name || user?.name),
+            Boolean(profile?.bio?.trim()),
+            Boolean(profile?.habits?.trim()),
+            Boolean(profile?.avatarId),
+            Boolean(profile?.upiId),
+            Boolean(user?.isVerified),
+          ];
+          const pct = Math.round((checks.filter(Boolean).length / checks.length) * 100);
+          return (
+            <div className="mt-6 pt-5 border-t grid grid-cols-1 md:grid-cols-[1.4fr_1fr] gap-4 items-center" style={{ borderColor: "var(--bdr)" }}>
+              <div>
+                <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
+                  <span style={{ color: "var(--tx2)" }}>Profile Completion</span>
+                  <span className="tabular-nums" style={{ color: pct === 100 ? "#10b981" : "var(--p)" }}>{pct}%</span>
+                </div>
+                <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: "var(--sur2)" }}>
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{
+                      width: `${pct}%`,
+                      background: pct === 100 ? "#10b981" : "linear-gradient(90deg, var(--p), var(--sec))",
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="p-2.5 rounded-xl" style={{ background: "var(--sur2)" }}>
+                  <div className="text-base font-bold tabular-nums">{listings.length}</div>
+                  <div className="text-[11px]" style={{ color: "var(--tx2)" }}>Listings</div>
+                </div>
+                <div className="p-2.5 rounded-xl" style={{ background: "var(--sur2)" }}>
+                  <div className="text-base font-bold tabular-nums">{favoriteListings.length}</div>
+                  <div className="text-[11px]" style={{ color: "var(--tx2)" }}>Saved</div>
+                </div>
+                <div className="p-2.5 rounded-xl" style={{ background: "var(--sur2)" }}>
+                  <div className="text-base font-bold tabular-nums">{rooms.length}</div>
+                  <div className="text-[11px]" style={{ color: "var(--tx2)" }}>Rooms</div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Tabs */}

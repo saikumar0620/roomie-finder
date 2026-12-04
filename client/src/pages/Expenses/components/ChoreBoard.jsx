@@ -22,13 +22,17 @@ export default function ChoreBoard({ roomId, chores = [], members = [] }) {
   const handleAdd = async (e) => {
     e.preventDefault();
     if (!title.trim()) return;
-    await createChore.mutateAsync({
-      title: title.trim(),
-      assignedTo: assignedTo || null,
-    });
-    setTitle('');
-    setAssignedTo('');
-    setShowForm(false);
+    try {
+      await createChore.mutateAsync({
+        title: title.trim(),
+        assignedTo: assignedTo || null,
+      });
+      setTitle('');
+      setAssignedTo('');
+      setShowForm(false);
+    } catch {
+      // Error toast handled by useCreateChore
+    }
   };
 
   return (

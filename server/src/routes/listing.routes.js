@@ -56,11 +56,22 @@ router.get(
       maxLimit: 50,
     });
 
-    if (
-      req.query.minRent &&
-      req.query.maxRent &&
-      Number(req.query.minRent) > Number(req.query.maxRent)
-    ) {
+    const minRent =
+      req.query.minRent !== undefined && req.query.minRent !== ""
+        ? Number(req.query.minRent)
+        : null;
+    const maxRent =
+      req.query.maxRent !== undefined && req.query.maxRent !== ""
+        ? Number(req.query.maxRent)
+        : null;
+
+    if (minRent !== null && (!Number.isFinite(minRent) || minRent < 0)) {
+      throw new HttpError(400, "Invalid minRent");
+    }
+    if (maxRent !== null && (!Number.isFinite(maxRent) || maxRent < 0)) {
+      throw new HttpError(400, "Invalid maxRent");
+    }
+    if (minRent !== null && maxRent !== null && minRent > maxRent) {
       throw new HttpError(400, "minRent cannot be greater than maxRent");
     }
 
