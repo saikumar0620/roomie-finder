@@ -20,10 +20,6 @@ export default function Navbar() {
   const [showNotif, setShowNotif] = useState(false);
   const [scrollPct, setScrollPct] = useState(0);
   const [scrolled, setScrolled] = useState(false);
-  const isStandalonePwa =
-    typeof window !== "undefined" &&
-    (window.matchMedia?.("(display-mode: standalone)")?.matches ||
-      window.navigator?.standalone === true);
 
   const { data: notifData } = useQuery({
     queryKey: ["notifications", user?.$id],
@@ -316,23 +312,6 @@ export default function Navbar() {
                 </div>
               </Link>
               </>
-            )}
-            {isStandalonePwa && (
-              <button
-                type="button"
-                onClick={() => window.location.reload()}
-                aria-label="Refresh app"
-                title="Refresh"
-                className="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
-                style={{
-                  background: "var(--sur2)",
-                  border: "1px solid var(--bdr)",
-                  color: "var(--tx)",
-                  fontSize: 15,
-                }}
-              >
-                ↻
-              </button>
             )}
             <button
               onClick={toggleTheme}
