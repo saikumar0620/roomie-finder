@@ -6,6 +6,7 @@ import { useThemeStore } from "../store/useThemeStore";
 import { useUnreadCount } from "../hooks/useChatPresence";
 import { getNotifications, markAllNotificationsRead, markNotificationRead } from "../services/notification.service";
 import { getSocket } from "../services/socket";
+import InstallAppPrompt from "./InstallAppPrompt";
 
 export default function Navbar() {
   const { user, loading, logoutUser } = useAuthStore();
@@ -167,6 +168,9 @@ export default function Navbar() {
 
           {/* Right: Desktop Actions */}
           <div className="hidden md:flex items-center gap-2 shrink-0 relative">
+            <div className="hidden lg:block">
+              <InstallAppPrompt compact />
+            </div>
             {user && (
               <button
                 type="button"
@@ -427,6 +431,9 @@ export default function Navbar() {
                 </Link>
               </div>
             )}
+            <div className="mt-1">
+              <InstallAppPrompt fullWidth />
+            </div>
           </div>
         )}
       </div>

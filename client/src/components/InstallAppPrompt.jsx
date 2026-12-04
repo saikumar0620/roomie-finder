@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 
-export default function InstallAppPrompt() {
+export default function InstallAppPrompt({ fullWidth = false, compact = false }) {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [showIosGuide, setShowIosGuide] = useState(false);
 
@@ -43,9 +43,15 @@ export default function InstallAppPrompt() {
       <button
         type="button"
         onClick={handleInstallClick}
-        className="btn btn-o text-xs py-1.5 px-3 rounded-full whitespace-nowrap"
+        className={`btn btn-p glow-pulse text-xs font-semibold rounded-full whitespace-nowrap ring-2 ring-rose-400/25 ${
+          fullWidth ? "w-full justify-center py-2.5 px-4 text-sm" : compact ? "py-1.5 px-3" : "py-2 px-4"
+        }`}
       >
-        📲 Install App
+        <span className="relative flex h-2 w-2" aria-hidden="true">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75" />
+          <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
+        </span>
+        <span>{compact ? "📲 Install" : "📲 Install App"}</span>
       </button>
 
       {showIosGuide && (
