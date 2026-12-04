@@ -29,9 +29,38 @@ export default function Home() {
   );
   const [locatingNearby, setLocatingNearby] = useState(false);
   const [viewMode, setViewMode] = useState("grid");
+  const [showStickyBar, setShowStickyBar] = useState(false);
   const [newListingsCount, setNewListingsCount] = useState(0);
   const listingsTopRef = useRef(null);
+  const revealSectionRef = useRef(null);
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    const onScroll = () => {
+      setShowStickyBar(window.scrollY > 360);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    const el = revealSectionRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            obs.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
   const { data, isLoading, isError, error, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } = useListings(effectiveFilters);
 
   useEffect(() => {
@@ -158,9 +187,50 @@ export default function Home() {
           </button>
         </div>
       )}
+
+      {/* Floating Quick-Bar when scrolled down */}
+      {showStickyBar && (
+        <div
+          className="modal-pop fixed top-16 sm:top-[68px] left-1/2 -translate-x-1/2 z-30 glass rounded-full px-3 py-1.5 flex items-center gap-2 border shadow-lg max-w-[92vw] overflow-x-auto no-scrollbar"
+          style={{ borderColor: "var(--bdr)", boxShadow: "var(--sh2)" }}
+        >
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            className="border-0 bg-transparent text-xs font-semibold px-2.5 py-1 rounded-full cursor-pointer whitespace-nowrap"
+            style={{ color: "var(--tx)" }}
+          >
+            🔍 Filters
+          </button>
+          {user && (
+            <button
+              type="button"
+              onClick={handleToggleNearMe}
+              className="border-0 text-xs font-semibold px-2.5 py-1 rounded-full cursor-pointer whitespace-nowrap"
+              style={{
+                background: isNearbyActive ? "var(--p-l)" : "transparent",
+                color: isNearbyActive ? "var(--p)" : "var(--tx2)",
+              }}
+            >
+              📍 {isNearbyActive ? `Near Me (${radiusKm}km)` : "Near Me"}
+            </button>
+          )}
+          <div className="h-4 w-px shrink-0" style={{ background: "var(--bdr)" }} />
+          <button
+            type="button"
+            onClick={() => setViewMode((m) => (m === "grid" ? "map" : "grid"))}
+            className="border-0 text-xs font-semibold px-2.5 py-1 rounded-full cursor-pointer whitespace-nowrap"
+            style={{ background: "var(--p)", color: "#fff" }}
+          >
+            {viewMode === "grid" ? "🗺️ Map View" : "⊞ Grid View"}
+          </button>
+        </div>
+      )}
       <div ref={listingsTopRef} />
       {/* Hero */}
       <div className="fade-up hero-glow text-center mb-6 sm:mb-12 mt-1 sm:mt-4">
+        <div className="hero-orb-1" />
+        <div className="hero-orb-2" />
         <span
           className="badge"
           style={{
@@ -352,8 +422,8 @@ export default function Home() {
                     <ListingsMapView listings={listings} />
                   ) : (
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: 24 }}>
-                      {listings.map((l) => (
-                        <ListingCard key={l.$id} listing={l} />
+                      {listings.map((l, idx) => (
+                        <ListingCard key={l.$id} listing={l} index={idx} />
                       ))}
                     </div>
                   )}
@@ -377,7 +447,7 @@ export default function Home() {
         })()}
 
       {/* Featured Neighborhoods + How It Works */}
-      <section className="mt-14 pt-10 border-t" style={{ borderColor: "var(--bdr)" }}>
+      <section ref={revealSectionRef} className="scroll-reveal mt-14 pt-10 border-t" style={{ borderColor: "var(--bdr)" }}>
         <div className="mb-8">
           <div className="flex flex-wrap items-end justify-between gap-2 mb-4">
             <div>

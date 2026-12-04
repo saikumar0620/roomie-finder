@@ -2,15 +2,21 @@ import { getFilePreview } from "../services/listing.service";
 import FavoriteButton from "./FavoriteButton";
 import ImageCarousel from "./ImageCarousel";
 import { Link } from "react-router-dom";
+import { useScrollReveal } from "../hooks/useScrollReveal";
 
-export default function ListingCard({ listing }) {
+export default function ListingCard({ listing, index = 0 }) {
+  const revealRef = useScrollReveal(0.06);
   const imageUrls = listing.images?.length
     ? listing.images.map((img) => getFilePreview(img).toString())
     : ["https://placehold.co/600x400/FFF1F2/E11D48?text=No+Image"];
 
   return (
     <Link to={`/listing/${listing.$id}`} style={{ textDecoration: "none", display: "block" }}>
-      <div className="card fade-up" style={{ cursor: "pointer" }}>
+      <div
+        ref={revealRef}
+        className="card scroll-reveal"
+        style={{ cursor: "pointer", transitionDelay: `${(index % 6) * 55}ms` }}
+      >
         {/* Image Carousel */}
         <div className="skel" style={{ position: "relative", overflow: "hidden", height: 200, borderRadius: 0 }}>
           <ImageCarousel

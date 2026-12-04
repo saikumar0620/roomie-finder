@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "../store/useAuthStore";
 import { useThemeStore } from "../store/useThemeStore";
@@ -15,6 +15,20 @@ export default function Navbar() {
 
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrollPct, setScrollPct] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY || 0;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      setScrolled(y > 16);
+      setScrollPct(docHeight > 0 ? Math.min(100, Math.round((y / docHeight) * 100)) : 0);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const confirmLogout = async () => {
     await logoutUser();
@@ -58,9 +72,20 @@ export default function Navbar() {
   return (
     <>
       <nav
-        className="glass sticky top-0 z-50 w-full"
-        style={{ borderBottom: "1px solid var(--bdr)" }}
+        className="glass sticky top-0 z-50 w-full transition-shadow duration-300"
+        style={{
+          borderBottom: "1px solid var(--bdr)",
+          boxShadow: scrolled ? "var(--sh2)" : "none",
+        }}
       >
+        {/* Scroll Progress Bar */}
+        <div
+          className="absolute bottom-0 left-0 h-[2.5px] pointer-events-none transition-[width] duration-150 ease-out"
+          style={{
+            width: `${scrollPct}%`,
+            background: "linear-gradient(90deg, var(--p), var(--acc), var(--sec))",
+          }}
+        />
         <div className="wrap">
           <div className="flex items-center justify-between h-14 sm:h-16 gap-2 sm:gap-4">
           {/* Left: Brand */}
@@ -426,6 +451,23 @@ export default function Navbar() {
             })}
           </div>
         </div>
+      )}
+      {/* Floating Back-to-Top Button */}
+      {scrolled && !isChatThread && scrollPct > 20 && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          aria-label="Scroll to top"
+          className="modal-pop fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-40 w-10 h-10 rounded-full flex items-center justify-center border cursor-pointer shadow-lg transition-transform hover:-translate-y-1 active:scale-95"
+          style={{
+            background: "var(--sur)",
+            color: "var(--p)",
+            borderColor: "var(--bdr)",
+            boxShadow: "var(--sh2)",
+          }}
+        >
+          ↑
+        </button>
       )}
     </>
   );
