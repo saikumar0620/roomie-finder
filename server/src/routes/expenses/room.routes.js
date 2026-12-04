@@ -21,6 +21,14 @@ const joinRoomSchema = z.object({
   inviteCode: z.string().trim().min(4).max(20),
 });
 
+const noticeBoardSchema = z.object({
+  wifiName: z.string().max(100).optional().default(""),
+  wifiPass: z.string().max(100).optional().default(""),
+  landlordName: z.string().max(100).optional().default(""),
+  landlordPhone: z.string().max(40).optional().default(""),
+  pinnedNote: z.string().max(500).optional().default(""),
+});
+
 router.get(
   "/rooms",
   asyncHandler(async (req, res) => {
@@ -141,6 +149,19 @@ router.get(
       chores,
       shoppingItems,
     });
+  })
+);
+
+router.patch(
+  "/rooms/:roomId/notice",
+  asyncHandler(async (req, res) => {
+    const noticeBoard = noticeBoardSchema.parse(req.body);
+    await assertRoomMember(req.params.roomId, req.user.id);
+    const room = await prisma.room.update({
+      where: { id: req.params.roomId },
+      data: { noticeBoard },
+    });
+    res.json({ room });
   })
 );
 

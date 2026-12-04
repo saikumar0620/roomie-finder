@@ -315,3 +315,17 @@ export const useDeleteShoppingItem = (roomId) => {
     },
   });
 };
+
+export const useUpdateRoomNotice = (roomId) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (noticeBoard) => expenseService.updateRoomNotice(roomId, noticeBoard),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['room_dashboard', roomId] });
+      toast.success('Flat noticeboard updated!');
+    },
+    onError: (error) => {
+      toast.error(error?.message || 'Failed to update noticeboard');
+    },
+  });
+};

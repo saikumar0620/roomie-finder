@@ -117,3 +117,8 @@ export const deleteShoppingItem = async (itemId) => {
   const { data } = await api.delete(`/shopping/${itemId}`);
   return data;
 };
+
+export const updateRoomNotice = async (roomId, noticeBoard) => {
+  const { data } = await api.patch(`/rooms/${roomId}/notice`, noticeBoard);
+  return data.room;
+};

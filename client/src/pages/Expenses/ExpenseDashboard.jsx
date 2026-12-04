@@ -21,6 +21,7 @@ import ExpenseList from './components/ExpenseList';
 import RecurringBills from './components/RecurringBills';
 import ChoreBoard from './components/ChoreBoard';
 import ShoppingList from './components/ShoppingList';
+import FlatNoticeboard from './components/FlatNoticeboard';
 
 export default function ExpenseDashboard() {
   const { user } = useAuthStore();
@@ -508,6 +509,10 @@ export default function ExpenseDashboard() {
             </div>
 
             <div className="flex flex-col gap-6 md:gap-8">
+              <FlatNoticeboard
+                roomId={activeRoomId}
+                noticeBoard={dashboard?.room?.noticeBoard || activeRoom?.noticeBoard}
+              />
               <SettlementSummary
                 expenses={expenses}
                 shares={shares}

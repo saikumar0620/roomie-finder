@@ -4,6 +4,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useListings } from "../hooks/useListings";
 import { useAuthStore } from "../store/useAuthStore";
+import { useUserRooms, useRoomDashboard } from "../hooks/useExpenses";
+import { calculateNetBalances } from "../utils/expenseMath";
 import { getPublicSocket } from "../services/socket";
 import { createSavedSearch } from "../services/notification.service";
 import ListingCard from "../components/ListingCard";
@@ -43,6 +45,23 @@ export default function Home() {
   const listingsTopRef = useRef(null);
   const revealSectionRef = useRef(null);
   const queryClient = useQueryClient();
+
+  const { data: myRooms = [] } = useUserRooms(!!user);
+  const firstRoom = myRooms[0] || null;
+  const { data: firstRoomDash } = useRoomDashboard(firstRoom?.id);
+  const flatGlance = useMemo(() => {
+    if (!firstRoom || !firstRoomDash || !user?.$id) return null;
+    const balances = calculateNetBalances(firstRoomDash.expenses || [], firstRoomDash.shares || []);
+    const myBalance = Math.round((balances[user.$id] || 0) * 100) / 100;
+    const pendingChores = (firstRoomDash.chores || []).filter((c) => !c.isDone).length;
+    const pendingShopping = (firstRoomDash.shoppingItems || []).filter((i) => !i.isBought).length;
+    return {
+      roomName: firstRoom.name,
+      myBalance,
+      pendingChores,
+      pendingShopping,
+    };
+  }, [firstRoom, firstRoomDash, user]);
 
   useEffect(() => {
     let lastY = window.scrollY || 0;
@@ -318,6 +337,43 @@ export default function Home() {
       </div>
 
       {/* Search & Nearby Filters */}
+      {flatGlance && (
+        <div
+          className="card p-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          style={{ borderColor: "var(--bdr)" }}
+        >
+          <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+            <span className="badge font-bold">🏠 {flatGlance.roomName}</span>
+            <span
+              className="font-bold tabular-nums"
+              style={{
+                color:
+                  flatGlance.myBalance > 0
+                    ? "#10b981"
+                    : flatGlance.myBalance < 0
+                      ? "var(--p)"
+                      : "var(--tx2)",
+              }}
+            >
+              {flatGlance.myBalance > 0
+                ? `Owed +₹${flatGlance.myBalance.toFixed(0)}`
+                : flatGlance.myBalance < 0
+                  ? `You owe ₹${Math.abs(flatGlance.myBalance).toFixed(0)}`
+                  : "All settled ✓"}
+            </span>
+            <span style={{ color: "var(--tx2)" }}>
+              · 🧹 {flatGlance.pendingChores} chore{flatGlance.pendingChores === 1 ? "" : "s"} pending
+            </span>
+            <span style={{ color: "var(--tx2)" }}>
+              · 🛒 {flatGlance.pendingShopping} to buy
+            </span>
+          </div>
+          <Link to="/expenses" className="btn btn-o text-xs py-1.5 px-3 no-underline shrink-0 justify-center">
+            Open Flat Hub →
+          </Link>
+        </div>
+      )}
+
       <Filters
         onApply={handleApplyFilters}
         showNearMe={!!user}

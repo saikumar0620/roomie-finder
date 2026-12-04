@@ -148,11 +148,12 @@ model Message {
 }
 
 model Room {
-  id         String   @id @default(uuid()) @db.Uuid
-  name       String
-  inviteCode String?  @unique @map("invite_code")
-  createdBy  String   @map("created_by") @db.Uuid
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  inviteCode  String?  @unique @map("invite_code")
+  noticeBoard Json?    @map("notice_board")
+  createdBy   String   @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   creator        User            @relation(fields: [createdBy], references: [id], onDelete: Cascade)
   members        RoomMember[]

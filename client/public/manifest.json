@@ -1,0 +1,21 @@
+{
+  "name": "Roomie Finder",
+  "short_name": "RoomieFinder",
+  "description": "Find verified roommates, browse rooms, chat live, and split rent & chores effortlessly.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFBFB",
+  "theme_color": "#E11D48",
+  "icons": [
+    {
+      "src": "/icon-home.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-home.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
