@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
 import Home from "../pages/Home";
 import ProtectedRoute from "../routes/ProtectedRoute";
 
@@ -31,12 +31,9 @@ function PageLoader() {
 }
 
 export default function AppRoutes() {
-  const location = useLocation();
-
   return (
     <Suspense fallback={<PageLoader />}>
-      <div key={location.pathname} className="page-enter">
-        <Routes location={location}>
+      <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/roommates" element={<Roommates />} />
       <Route path="/login" element={<Login />} />
@@ -102,8 +99,7 @@ export default function AppRoutes() {
           </ProtectedRoute>
         }
       />
-        </Routes>
-      </div>
+      </Routes>
     </Suspense>
   );
 }
