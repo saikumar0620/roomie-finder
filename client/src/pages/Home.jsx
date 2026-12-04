@@ -47,7 +47,12 @@ export default function Home() {
       }
       if (filters.preferences && payload.preferences !== filters.preferences) return;
       if (filters.amenities?.length) {
-        const listAmens = payload.amenities || [];
+        const listAmens = Array.isArray(payload.amenities)
+          ? payload.amenities
+          : String(payload.amenities || "")
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean);
         if (!filters.amenities.every((a) => listAmens.includes(a))) return;
       }
       setNewListingsCount((c) => c + 1);
