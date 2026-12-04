@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useListings } from "../hooks/useListings";
@@ -33,15 +33,30 @@ export default function Home() {
   const [viewMode, setViewMode] = useState("grid");
   const [showStickyBar, setShowStickyBar] = useState(false);
   const [newListingsCount, setNewListingsCount] = useState(0);
+  const [recentlyViewed] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("roomie_recently_viewed") || "[]");
+    } catch {
+      return [];
+    }
+  });
   const listingsTopRef = useRef(null);
   const revealSectionRef = useRef(null);
   const queryClient = useQueryClient();
 
   useEffect(() => {
+    let lastY = window.scrollY || 0;
     const onScroll = () => {
-      setShowStickyBar(window.scrollY > 360);
+      const y = window.scrollY || 0;
+      if (y <= 360) {
+        setShowStickyBar(false);
+      } else if (y < lastY - 6) {
+        setShowStickyBar(true);
+      } else if (y > lastY + 6) {
+        setShowStickyBar(false);
+      }
+      lastY = y;
     };
-    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
@@ -470,6 +485,42 @@ export default function Home() {
             </>
           );
         })()}
+
+      {/* Recently Viewed Strip */}
+      {recentlyViewed.length > 0 && (
+        <section className="mt-12 pt-8 border-t" style={{ borderColor: "var(--bdr)" }}>
+          <h2 className="section-title text-lg sm:text-xl m-0 mb-1">Recently Viewed</h2>
+          <p className="text-xs sm:text-sm m-0 mb-4" style={{ color: "var(--tx2)" }}>
+            Pick up right where you left off
+          </p>
+          <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-1">
+            {recentlyViewed.map((item) => (
+              <Link
+                key={item.$id}
+                to={`/listing/${item.$id}`}
+                className="card p-2.5 flex items-center gap-3 shrink-0 w-[240px] snap-start no-underline"
+              >
+                <img
+                  src={item.image || "https://placehold.co/120x120/FFF1F2/E11D48?text=Room"}
+                  alt={item.title}
+                  className="w-14 h-14 rounded-xl object-cover shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="text-xs font-bold truncate" style={{ color: "var(--tx)" }}>
+                    {item.title}
+                  </div>
+                  <div className="text-[11px] truncate" style={{ color: "var(--tx2)" }}>
+                    {item.location}
+                  </div>
+                  <div className="text-xs font-extrabold tabular-nums mt-0.5" style={{ color: "var(--p)" }}>
+                    ₹{Number(item.rent || 0).toLocaleString()}/mo
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Featured Neighborhoods + How It Works */}
       <section ref={revealSectionRef} className="scroll-reveal mt-14 pt-10 border-t" style={{ borderColor: "var(--bdr)" }}>

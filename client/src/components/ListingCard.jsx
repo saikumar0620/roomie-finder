@@ -11,10 +11,10 @@ export default function ListingCard({ listing, index = 0 }) {
     : ["https://placehold.co/600x400/FFF1F2/E11D48?text=No+Image"];
 
   return (
-    <Link to={`/listing/${listing.$id}`} style={{ textDecoration: "none", display: "block" }}>
+    <Link to={`/listing/${listing.$id}`} className="h-full" style={{ textDecoration: "none", display: "block" }}>
       <div
         ref={revealRef}
-        className="card scroll-reveal"
+        className="card scroll-reveal h-full flex flex-col"
         style={{ cursor: "pointer", transitionDelay: `${(index % 6) * 55}ms` }}
       >
         {/* Image Carousel */}
@@ -88,7 +88,7 @@ export default function ListingCard({ listing, index = 0 }) {
         </div>
 
         {/* Body */}
-        <div style={{ padding: "16px 20px 20px" }}>
+        <div className="flex-1 flex flex-col" style={{ padding: "16px 20px 20px" }}>
           <div className="flex items-center justify-between gap-2">
             <h3 style={{
               margin: 0, fontSize: "1rem", fontWeight: 600,
@@ -129,8 +129,7 @@ export default function ListingCard({ listing, index = 0 }) {
               </span>
             )}
           </div>
-          <div style={{
-            marginTop: 4,
+          <div className="mt-auto" style={{
             padding: "8px 14px",
             background: "var(--p-l)",
             borderRadius: 10,

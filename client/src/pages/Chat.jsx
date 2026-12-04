@@ -215,10 +215,33 @@ export default function Chat() {
           )}
         </div>
 
+        {/* Quick Replies */}
+        <div className="px-6 pt-2.5 pb-1 flex items-center gap-2 overflow-x-auto no-scrollbar border-t" style={{ borderColor: "var(--bdr)" }}>
+          {[
+            "Is this still available?",
+            "When can I visit?",
+            "Yes, it's available!",
+            "Sure, let's schedule a visit.",
+          ].map((qr) => (
+            <button
+              key={qr}
+              type="button"
+              onClick={() => setText(qr)}
+              className="shrink-0 whitespace-nowrap text-[11px] font-medium px-2.5 py-1 rounded-full border cursor-pointer transition-colors"
+              style={{
+                background: "var(--sur2)",
+                color: "var(--tx2)",
+                borderColor: "var(--bdr)",
+              }}
+            >
+              {qr}
+            </button>
+          ))}
+        </div>
+
         {/* Input */}
         <div style={{
-          padding: "16px 24px",
-          borderTop: "1px solid var(--bdr)",
+          padding: "10px 24px 16px",
           display: "flex", gap: 10, alignItems: "flex-end",
         }}>
           <textarea

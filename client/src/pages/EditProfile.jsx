@@ -6,6 +6,16 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 
+const HABIT_PRESETS = [
+  "Early Bird",
+  "Night Owl",
+  "Non-Smoker",
+  "Veg Kitchen",
+  "WFH Friendly",
+  "Neat & Tidy",
+  "Pet Friendly",
+];
+
 export default function EditProfile() {
   const { user, updateUserName } = useAuthStore();
   const navigate = useNavigate();
@@ -41,6 +51,18 @@ export default function EditProfile() {
   }, [user?.$id, user?.name]);
 
   const set = (key) => (e) => setForm(f => ({ ...f, [key]: e.target.value }));
+
+  const toggleHabitPreset = (preset) => {
+    const current = form.habits
+      .split(",")
+      .map((h) => h.trim())
+      .filter(Boolean);
+    const exists = current.some((h) => h.toLowerCase() === preset.toLowerCase());
+    const next = exists
+      ? current.filter((h) => h.toLowerCase() !== preset.toLowerCase())
+      : [...current, preset];
+    setForm((f) => ({ ...f, habits: next.join(", ") }));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -172,13 +194,37 @@ export default function EditProfile() {
 
             <div>
               <label className="lbl">Habits & Lifestyle</label>
+              <div className="flex flex-wrap gap-1.5 mb-2.5">
+                {HABIT_PRESETS.map((preset) => {
+                  const active = form.habits
+                    .split(",")
+                    .map((h) => h.trim().toLowerCase())
+                    .includes(preset.toLowerCase());
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => toggleHabitPreset(preset)}
+                      className="text-xs font-semibold px-2.5 py-1 rounded-full border cursor-pointer transition-all"
+                      style={{
+                        background: active ? "var(--p-l)" : "var(--sur2)",
+                        color: active ? "var(--p)" : "var(--tx2)",
+                        borderColor: active ? "var(--p)" : "var(--bdr)",
+                      }}
+                    >
+                      {active ? "✓ " : "+ "}
+                      {preset}
+                    </button>
+                  );
+                })}
+              </div>
               <input 
                 className="inp" 
                 placeholder="e.g., Non-smoker, Early Bird, Pet Friendly" 
                 value={form.habits} 
                 onChange={set("habits")} 
               />
-              <p style={{ fontSize: "0.75rem", color: "var(--tx2)", marginTop: 6 }}>Separate with commas.</p>
+              <p style={{ fontSize: "0.75rem", color: "var(--tx2)", marginTop: 6 }}>Tap chips above or separate custom habits with commas.</p>
             </div>
 
             <div>

@@ -8,6 +8,32 @@ export default function ExpenseList({ roomId, expenses, shares, members }) {
   const updateStatusMutation = useUpdateShareStatus(roomId);
   const deleteExpenseMutation = useDeleteExpense(roomId);
   const [deletingId, setDeletingId] = useState(null);
+  const [statusFilter, setStatusFilter] = useState('all');
+
+  const exportCsv = () => {
+    const headers = ['Date', 'Category', 'Description', 'Amount (INR)', 'Paid By', 'Status'];
+    const rows = expenses.map((exp) => {
+      const expShares = shares.filter((s) => s.expense_id === exp.$id);
+      const settled = expShares.length > 0 && expShares.every((s) => s.is_paid);
+      const creatorName = getMember(exp.created_by).name;
+      return [
+        new Date(exp.$createdAt).toLocaleDateString('en-IN'),
+        exp.category || 'Other',
+        `"${String(exp.description || '').replace(/"/g, '""')}"`,
+        Number(exp.amount || 0).toFixed(2),
+        `"${String(creatorName).replace(/"/g, '""')}"`,
+        settled ? 'Settled' : 'Unsettled',
+      ].join(',');
+    });
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `roomie-expenses-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const getMember = (id) => members.find(m => m.$id === id) || { name: 'Unknown' };
 
@@ -38,17 +64,57 @@ export default function ExpenseList({ roomId, expenses, shares, members }) {
     );
   }
 
+  const filteredExpenses = expenses.filter((exp) => {
+    if (statusFilter === 'all') return true;
+    const expShares = shares.filter((s) => s.expense_id === exp.$id);
+    const settled = expShares.length > 0 && expShares.every((s) => s.is_paid);
+    return statusFilter === 'settled' ? settled : !settled;
+  });
+
   return (
     <div className="flex flex-col gap-5 fade-up">
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-[var(--tx)] tracking-tight">Recent expenses</h3>
-        <span className="text-xs font-medium text-zinc-500 bg-zinc-100 dark:bg-zinc-800 px-2.5 py-1 rounded-full">
-          {expenses.length} Total
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h3 className="text-lg font-semibold text-[var(--tx)] tracking-tight m-0">Recent expenses</h3>
+          <span className="text-xs font-medium text-zinc-500 bg-zinc-100 dark:bg-zinc-800 px-2.5 py-1 rounded-full">
+            {filteredExpenses.length}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {['all', 'unsettled', 'settled'].map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setStatusFilter(f)}
+              className="px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer capitalize transition-all"
+              style={{
+                background: statusFilter === f ? 'var(--p)' : 'var(--sur2)',
+                color: statusFilter === f ? '#fff' : 'var(--tx2)',
+                borderColor: statusFilter === f ? 'var(--p)' : 'var(--bdr)',
+              }}
+            >
+              {f}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={exportCsv}
+            className="btn btn-o text-xs py-1 px-2.5"
+            title="Download expenses CSV"
+          >
+            ⬇ Export CSV
+          </button>
+        </div>
       </div>
+
+      {filteredExpenses.length === 0 && (
+        <div className="card p-6 text-center text-sm text-[var(--tx2)]">
+          No {statusFilter} expenses found.
+        </div>
+      )}
       
       <div className="grid grid-cols-1 gap-4">
-        {expenses.map(expense => {
+        {filteredExpenses.map(expense => {
           const expenseShares = shares.filter(s => s.expense_id === expense.$id);
           const creator = getMember(expense.created_by);
           const isCreator = user?.$id === expense.created_by;

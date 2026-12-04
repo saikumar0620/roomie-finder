@@ -3,12 +3,12 @@ import { useAuthStore } from "../store/useAuthStore";
 import { useUserListings } from "../hooks/useUserListings";
 import { useFavoriteListings } from "../hooks/useFavoriteListings";
 import { useFavorites } from "../hooks/useFavorites";
-import { deleteListing } from "../services/listing.service";
+import { deleteListing, updateListing, getFilePreview, getMyVisits, updateVisitStatus } from "../services/listing.service";
+import { getSavedSearches, deleteSavedSearch } from "../services/notification.service";
 import toast from "react-hot-toast";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { getProfile } from "../services/profile.service";
-import { getFilePreview, getMyVisits, updateVisitStatus } from "../services/listing.service";
 import { sendVerificationCode, verifyEmailCode } from "../services/auth.service";
 import { useUserRooms } from "../hooks/useExpenses";
 
@@ -72,6 +72,33 @@ export default function Profile() {
     queryFn: getMyVisits,
     enabled: !!user,
   });
+
+  const { data: savedSearches = [], refetch: refetchSearches } = useQuery({
+    queryKey: ["savedSearches", user?.$id],
+    queryFn: getSavedSearches,
+    enabled: !!user,
+  });
+
+  const handleToggleAvailability = async (listing) => {
+    try {
+      await updateListing(listing.$id, { isAvailable: listing.isAvailable === false });
+      toast.success(listing.isAvailable === false ? "Marked as Available!" : "Marked as Rented!");
+      refetch();
+      queryClient.invalidateQueries({ queryKey: ["listings"] });
+    } catch (err) {
+      toast.error(err?.message || "Could not update status");
+    }
+  };
+
+  const handleDeleteSavedSearch = async (id) => {
+    try {
+      await deleteSavedSearch(id);
+      toast.success("Alert removed");
+      refetchSearches();
+    } catch (err) {
+      toast.error(err?.message || "Could not remove alert");
+    }
+  };
 
   const handleVisitAction = async (visitId, status) => {
     try {
@@ -373,6 +400,24 @@ export default function Profile() {
             padding: "2px 8px", borderRadius: 12, fontSize: "0.75rem"
           }}>{(visitsData?.incoming?.length || 0) + (visitsData?.outgoing?.length || 0)}</span>
         </button>
+        <button
+          onClick={() => setActiveTab("alerts")}
+          className="whitespace-nowrap"
+          style={{
+            background: "none", border: "none", padding: "12px 14px",
+            fontSize: "0.95rem", fontWeight: activeTab === "alerts" ? 600 : 500,
+            color: activeTab === "alerts" ? "var(--p)" : "var(--tx2)",
+            borderBottom: activeTab === "alerts" ? "2px solid var(--p)" : "2px solid transparent",
+            cursor: "pointer", display: "flex", alignItems: "center", gap: 8
+          }}
+        >
+          Alerts
+          <span style={{
+            background: activeTab === "alerts" ? "var(--p)" : "var(--bdr)",
+            color: activeTab === "alerts" ? "#fff" : "var(--tx2)",
+            padding: "2px 8px", borderRadius: 12, fontSize: "0.75rem"
+          }}>{savedSearches.length}</span>
+        </button>
       </div>
 
       {activeTab === "listings" && (
@@ -393,6 +438,18 @@ export default function Profile() {
                   <div key={l.$id} className="card" style={{ padding: 0, overflow: "hidden" }}>
                     <div style={{ position: "relative", height: 160, width: "100%" }}>
                       <img src={imgSrc} alt={l.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      <button
+                        type="button"
+                        onClick={() => handleToggleAvailability(l)}
+                        className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full text-[11px] font-bold border-0 cursor-pointer shadow-sm"
+                        style={{
+                          background: l.isAvailable === false ? "rgba(225,29,72,0.92)" : "rgba(16,185,129,0.92)",
+                          color: "#fff",
+                        }}
+                        title="Click to toggle Available / Rented"
+                      >
+                        {l.isAvailable === false ? "🔴 Rented" : "🟢 Available"}
+                      </button>
                     </div>
                     <div style={{ padding: "16px 20px" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
@@ -462,6 +519,18 @@ export default function Profile() {
                   <div key={l.$id} className="card" style={{ padding: 0, overflow: "hidden" }}>
                     <div style={{ position: "relative", height: 160, width: "100%" }}>
                       <img src={imgSrc} alt={l.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      <button
+                        type="button"
+                        onClick={() => handleToggleAvailability(l)}
+                        className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full text-[11px] font-bold border-0 cursor-pointer shadow-sm"
+                        style={{
+                          background: l.isAvailable === false ? "rgba(225,29,72,0.92)" : "rgba(16,185,129,0.92)",
+                          color: "#fff",
+                        }}
+                        title="Click to toggle Available / Rented"
+                      >
+                        {l.isAvailable === false ? "🔴 Rented" : "🟢 Available"}
+                      </button>
                     </div>
                     <div style={{ padding: "16px 20px" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
@@ -560,6 +629,57 @@ export default function Profile() {
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {activeTab === "alerts" && (
+        <div>
+          {savedSearches.length === 0 ? (
+            <div className="card p-10 text-center">
+              <div className="text-4xl mb-3">🔔</div>
+              <p className="text-sm m-0 mb-4" style={{ color: "var(--tx2)" }}>
+                You haven&apos;t saved any search alerts yet.
+              </p>
+              <Link to="/" className="btn btn-p no-underline inline-flex">
+                Create a Search Alert
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {savedSearches.map((s) => (
+                <div key={s.id} className="card p-4 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-sm truncate" style={{ color: "var(--tx)" }}>
+                      🔔 {s.label}
+                    </div>
+                    <div className="text-xs mt-0.5" style={{ color: "var(--tx2)" }}>
+                      Saved {new Date(s.createdAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const loc = s.filters?.location ? `?location=${encodeURIComponent(s.filters.location)}` : "";
+                        navigate(`/${loc}`);
+                      }}
+                      className="btn btn-o text-xs py-1.5 px-3"
+                    >
+                      Run
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteSavedSearch(s.id)}
+                      className="btn btn-o text-xs py-1.5 px-2.5"
+                      style={{ color: "var(--p)" }}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

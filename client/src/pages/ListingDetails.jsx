@@ -129,6 +129,25 @@ export default function ListingDetails() {
     queryFn: () => getListingById(id),
   });
 
+  useEffect(() => {
+    if (!data?.$id) return;
+    try {
+      const key = "roomie_recently_viewed";
+      const existing = JSON.parse(localStorage.getItem(key) || "[]");
+      const entry = {
+        $id: data.$id,
+        title: data.title,
+        rent: data.rent,
+        location: data.location,
+        image: data.images?.[0] ? getFilePreview(data.images[0]).toString() : "",
+      };
+      const next = [entry, ...existing.filter((item) => item.$id !== data.$id)].slice(0, 5);
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  }, [data]);
+
   const handleContact = async () => {
     if (!user) { navigate("/login"); return; }
     try {

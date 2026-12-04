@@ -229,7 +229,7 @@ export default function Filters({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-        <div ref={locationWrapRef} className="sm:col-span-2 lg:col-span-3 order-1 lg:order-3">
+        <div ref={locationWrapRef} className="sm:col-span-2 lg:col-span-3 order-1 lg:order-2">
           <div className="flex items-center justify-between mb-1.5">
             <label className="lbl m-0">Location</label>
             <kbd
@@ -247,64 +247,66 @@ export default function Filters({
           />
         </div>
 
-        <div className={`${mobileExpanded ? "block" : "hidden sm:block"} lg:col-span-2 order-3 lg:order-1`}>
-          <label className="lbl">Min Rent (₹)</label>
-          <input
-            type="number"
-            min={0}
-            placeholder="0"
-            className="inp"
-            value={minRent}
-            onChange={(e) => setMinRent(e.target.value)}
-          />
+        <div className={`${mobileExpanded ? "grid" : "hidden sm:grid"} grid-cols-2 gap-2 sm:col-span-2 lg:col-span-3 order-3 lg:order-1`}>
+          <div>
+            <label className="lbl">Min Rent (₹)</label>
+            <input
+              type="number"
+              min={0}
+              placeholder="0"
+              className="inp"
+              value={minRent}
+              onChange={(e) => setMinRent(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="lbl">Max Rent (₹)</label>
+            <input
+              type="number"
+              min={0}
+              placeholder="Any"
+              className="inp"
+              value={maxRent}
+              onChange={(e) => setMaxRent(e.target.value)}
+            />
+          </div>
         </div>
 
-        <div className={`${mobileExpanded ? "block" : "hidden sm:block"} lg:col-span-2 order-4 lg:order-2`}>
-          <label className="lbl">Max Rent (₹)</label>
-          <input
-            type="number"
-            min={0}
-            placeholder="Any"
-            className="inp"
-            value={maxRent}
-            onChange={(e) => setMaxRent(e.target.value)}
-          />
+        <div className={`${mobileExpanded ? "grid" : "hidden sm:grid"} grid-cols-2 gap-2 sm:col-span-2 lg:col-span-3 order-4 lg:order-3`}>
+          <div>
+            <label className="lbl">Furnishing</label>
+            <select
+              className="inp"
+              value={furnishing}
+              onChange={(e) => setFurnishing(e.target.value)}
+              style={{ appearance: "none", cursor: "pointer" }}
+            >
+              <option value="">Any</option>
+              <option value="Fully Furnished">Fully Furnished</option>
+              <option value="Semi Furnished">Semi Furnished</option>
+              <option value="Unfurnished">Unfurnished</option>
+            </select>
+          </div>
+          <div>
+            <label className="lbl">Preference</label>
+            <select
+              className="inp"
+              value={preferences}
+              onChange={(e) => setPreferences(e.target.value)}
+              style={{ appearance: "none", cursor: "pointer" }}
+            >
+              <option value="">Any</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="couple">Couple</option>
+              <option value="student">Student</option>
+              <option value="professional">Professional</option>
+              <option value="any">No preference</option>
+            </select>
+          </div>
         </div>
 
-        <div className={`${mobileExpanded ? "block" : "hidden sm:block"} lg:col-span-2 order-5 lg:order-4`}>
-          <label className="lbl">Furnishing</label>
-          <select
-            className="inp"
-            value={furnishing}
-            onChange={(e) => setFurnishing(e.target.value)}
-            style={{ appearance: "none", cursor: "pointer" }}
-          >
-            <option value="">Any Furnishing</option>
-            <option value="Fully Furnished">Fully Furnished</option>
-            <option value="Semi Furnished">Semi Furnished</option>
-            <option value="Unfurnished">Unfurnished</option>
-          </select>
-        </div>
-
-        <div className={`${mobileExpanded ? "block" : "hidden sm:block"} lg:col-span-2 order-5 lg:order-4`}>
-          <label className="lbl">Preference</label>
-          <select
-            className="inp"
-            value={preferences}
-            onChange={(e) => setPreferences(e.target.value)}
-            style={{ appearance: "none", cursor: "pointer" }}
-          >
-            <option value="">Any</option>
-            <option value="male">Male</option>
-            <option value="female">Female</option>
-            <option value="couple">Couple</option>
-            <option value="student">Student</option>
-            <option value="professional">Professional</option>
-            <option value="any">No preference</option>
-          </select>
-        </div>
-
-        <div className="sm:col-span-2 lg:col-span-1 flex items-center gap-2 order-2 lg:order-5">
+        <div className="sm:col-span-2 lg:col-span-3 flex items-center gap-2 order-2 lg:order-4">
           <button
             type="submit"
             className="btn btn-p flex-1 h-[46px] px-4 whitespace-nowrap justify-center"
