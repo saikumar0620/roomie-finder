@@ -74,8 +74,14 @@ router.post(
     if (!listing) {
       throw new HttpError(404, "Listing not found");
     }
+    if (listing.isAvailable === false) {
+      throw new HttpError(400, "This room has already been rented and is no longer accepting visits.");
+    }
     if (listing.userId === req.user.id) {
       throw new HttpError(400, "Cannot request a visit on your own listing");
+    }
+    if (new Date(visitDate) <= new Date()) {
+      throw new HttpError(400, "Visit date must be in the future.");
     }
 
     const formattedDate = new Date(visitDate).toLocaleString("en-IN", {

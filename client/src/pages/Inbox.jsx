@@ -127,7 +127,7 @@ export default function Inbox() {
       await deleteConversation(deleteId);
       toast.success("Conversation deleted");
       refetch();
-    } catch (e) {
+    } catch {
       toast.error("Failed to delete conversation");
     } finally {
       setDeleteId(null);

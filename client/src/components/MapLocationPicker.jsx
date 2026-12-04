@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import toast from "react-hot-toast";
+import { reverseGeocode } from "../utils/geocode";
 
 const DEFAULT_CENTER = [17.385, 78.4867];
 
@@ -11,24 +12,6 @@ const pinIcon = L.divIcon({
   iconSize: [28, 28],
   iconAnchor: [0, 0],
 });
-
-export async function reverseGeocode(lat, lng) {
-  const res = await fetch(
-    `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&addressdetails=1`
-  );
-  const data = await res.json();
-  const addr = data?.address || {};
-  const building = addr.house_number && addr.road ? `${addr.house_number} ${addr.road}` : addr.road || "";
-  const area = addr.neighbourhood || addr.suburb || "";
-  const city = addr.city || addr.town || addr.village || addr.county || "";
-  const state = addr.state || "";
-  const parts = [building, area, city, state].filter(Boolean);
-
-  if (parts.length > 0) {
-    return Array.from(new Set(parts)).slice(0, 3).join(", ");
-  }
-  return data?.display_name?.split(",").slice(0, 3).join(", ") || "";
-}
 
 export default function MapLocationPicker({
   initialCoords,
@@ -42,6 +25,7 @@ export default function MapLocationPicker({
   const [coords, setCoords] = useState(initialCoords || DEFAULT_CENTER);
   const [resolving, setResolving] = useState(false);
   const [addressPreview, setAddressPreview] = useState("");
+  const initialCoordsRef = useRef(initialCoords);
 
   const updatePin = async (lat, lng, recenter = false) => {
     setCoords([lat, lng]);
@@ -66,13 +50,18 @@ export default function MapLocationPicker({
     }
   };
 
+  const updatePinRef = useRef(updatePin);
+  useEffect(() => {
+    updatePinRef.current = updatePin;
+  });
+
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
 
-    const start = initialCoords || DEFAULT_CENTER;
+    const start = initialCoordsRef.current || DEFAULT_CENTER;
     const map = L.map(mapContainerRef.current, {
       center: start,
-      zoom: initialCoords ? 16 : 12,
+      zoom: initialCoordsRef.current ? 16 : 12,
     });
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -86,12 +75,12 @@ export default function MapLocationPicker({
     }).addTo(map);
 
     map.on("click", (e) => {
-      updatePin(e.latlng.lat, e.latlng.lng, false);
+      updatePinRef.current(e.latlng.lat, e.latlng.lng, false);
     });
 
     marker.on("dragend", () => {
       const pos = marker.getLatLng();
-      updatePin(pos.lat, pos.lng, false);
+      updatePinRef.current(pos.lat, pos.lng, false);
     });
 
     mapRef.current = map;

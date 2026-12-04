@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useExpenseStore } from '../../../store/useExpenseStore';
 import { useCreateExpense } from '../../../hooks/useExpenses';
 import { useAuthStore } from '../../../store/useAuthStore';

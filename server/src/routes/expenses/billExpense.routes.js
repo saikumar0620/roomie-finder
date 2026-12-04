@@ -111,6 +111,22 @@ router.post(
     const data = createExpenseSchema.parse(req.body);
     await assertRoomMember(data.room_id, req.user.id);
 
+    const sharesSum = data.shares.reduce((sum, s) => sum + Number(s.share_amount), 0);
+    if (Math.abs(sharesSum - Number(data.amount)) > 0.05) {
+      throw new HttpError(400, "Expense shares must add up to the total amount");
+    }
+
+    const shareUserIds = Array.from(new Set(data.shares.map((s) => s.user_id)));
+    const memberCount = await prisma.roomMember.count({
+      where: {
+        roomId: data.room_id,
+        userId: { in: shareUserIds },
+      },
+    });
+    if (memberCount !== shareUserIds.length) {
+      throw new HttpError(400, "All share participants must be members of the room");
+    }
+
     const expense = await prisma.expense.create({
       data: {
         roomId: data.room_id,

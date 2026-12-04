@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
@@ -11,23 +11,18 @@ import ListingSkeleton from "../components/ListingSkeleton";
 
 export default function Home() {
   const { user } = useAuthStore();
-  const [searchParams] = useSearchParams();
-  const [filters, setFilters] = useState(() => {
-    const loc = searchParams.get("location");
-    return loc ? { location: loc } : {};
-  });
-
-  useEffect(() => {
-    const loc = searchParams.get("location");
-    if (loc) {
-      setFilters((prev) => ({ ...prev, location: loc }));
-    }
-  }, [searchParams]);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlLocation = searchParams.get("location") || "";
+  const [filters, setFilters] = useState({});
+  const effectiveFilters = useMemo(
+    () => (urlLocation ? { ...filters, location: urlLocation } : filters),
+    [filters, urlLocation]
+  );
   const [locatingNearby, setLocatingNearby] = useState(false);
   const [newListingsCount, setNewListingsCount] = useState(0);
   const listingsTopRef = useRef(null);
   const queryClient = useQueryClient();
-  const { data, isLoading, isError, error, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } = useListings(filters);
+  const { data, isLoading, isError, error, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } = useListings(effectiveFilters);
 
   useEffect(() => {
     const publicSocket = getPublicSocket();
@@ -35,25 +30,25 @@ export default function Home() {
       if (!payload) return;
       if (payload.userId && payload.userId === user?.$id) return;
       if (payload.isAvailable === false) return;
-      if (filters.minRent && Number(payload.rent) < Number(filters.minRent)) return;
-      if (filters.maxRent && Number(payload.rent) > Number(filters.maxRent)) return;
+      if (effectiveFilters.minRent && Number(payload.rent) < Number(effectiveFilters.minRent)) return;
+      if (effectiveFilters.maxRent && Number(payload.rent) > Number(effectiveFilters.maxRent)) return;
       if (
-        filters.location &&
+        effectiveFilters.location &&
         !String(payload.location || "")
           .toLowerCase()
-          .includes(String(filters.location).trim().toLowerCase())
+          .includes(String(effectiveFilters.location).trim().toLowerCase())
       ) {
         return;
       }
-      if (filters.preferences && payload.preferences !== filters.preferences) return;
-      if (filters.amenities?.length) {
+      if (effectiveFilters.preferences && payload.preferences !== effectiveFilters.preferences) return;
+      if (effectiveFilters.amenities?.length) {
         const listAmens = Array.isArray(payload.amenities)
           ? payload.amenities
           : String(payload.amenities || "")
               .split(",")
               .map((s) => s.trim())
               .filter(Boolean);
-        if (!filters.amenities.every((a) => listAmens.includes(a))) return;
+        if (!effectiveFilters.amenities.every((a) => listAmens.includes(a))) return;
       }
       setNewListingsCount((c) => c + 1);
     };
@@ -61,7 +56,7 @@ export default function Home() {
     return () => {
       publicSocket.off("listing:created", handleNewListing);
     };
-  }, [user?.$id, filters]);
+  }, [user?.$id, effectiveFilters]);
 
   const handleShowNewListings = async () => {
     setNewListingsCount(0);
@@ -126,6 +121,9 @@ export default function Home() {
   };
 
   const handleApplyFilters = (nextFilters) => {
+    if (urlLocation && nextFilters.location !== urlLocation) {
+      setSearchParams({}, { replace: true });
+    }
     setFilters((prev) => {
       const merged = { ...nextFilters };
       if (prev.lat !== undefined && prev.lng !== undefined) {

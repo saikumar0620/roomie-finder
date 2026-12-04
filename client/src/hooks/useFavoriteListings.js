@@ -20,7 +20,7 @@ export const useFavoriteListings = () => {
           if (error?.code === 404) {
             try {
               await removeFavorite(f.$id);
-            } catch (e) {
+            } catch {
               // Ignore cleanup errors
             }
           }

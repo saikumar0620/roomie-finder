@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import toast from "react-hot-toast";
-import MapLocationPicker, { reverseGeocode } from "./MapLocationPicker";
+import MapLocationPicker from "./MapLocationPicker";
+import { reverseGeocode } from "../utils/geocode";
 
 export default function LocationAutocomplete({
   value,

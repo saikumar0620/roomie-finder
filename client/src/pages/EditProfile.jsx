@@ -38,7 +38,7 @@ export default function EditProfile() {
         }
       });
     }
-  }, [user?.$id]);
+  }, [user?.$id, user?.name]);
 
   const set = (key) => (e) => setForm(f => ({ ...f, [key]: e.target.value }));
 
