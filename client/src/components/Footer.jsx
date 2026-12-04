@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../store/useAuthStore";
 import { useThemeStore } from "../store/useThemeStore";
 
-const POPULAR_CITIES = ["Hyderabad", "Bengaluru", "Pune", "Chennai", "Delhi"];
+const POPULAR_CITIES = ["Hyderabad", "Bengaluru", "Visakhapatnam", "Pune", "Chennai", "Delhi"];
 
 export default function Footer() {
   const { user } = useAuthStore();

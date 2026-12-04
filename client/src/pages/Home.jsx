@@ -15,6 +15,7 @@ const FEATURED_AREAS = [
   { name: "Indiranagar", city: "Bangalore", icon: "☕" },
   { name: "HSR Layout", city: "Bangalore", icon: "🌳" },
   { name: "Madhapur", city: "Hyderabad", icon: "💼" },
+  { name: "Visakhapatnam", city: "Vizag", icon: "🏖️" },
   { name: "Bandra", city: "Mumbai", icon: "🌊" },
 ];
 
@@ -470,7 +471,7 @@ export default function Home() {
               </button>
             )}
           </div>
-          <div className="flex md:grid md:grid-cols-5 gap-3 overflow-x-auto md:overflow-visible snap-x snap-mandatory no-scrollbar pb-1">
+          <div className="flex md:grid md:grid-cols-6 gap-3 overflow-x-auto md:overflow-visible snap-x snap-mandatory no-scrollbar pb-1">
             {FEATURED_AREAS.map((area) => {
               const active = urlLocation.toLowerCase() === area.name.toLowerCase();
               return (

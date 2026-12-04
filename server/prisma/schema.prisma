@@ -38,6 +38,8 @@ model User {
   requestedVisits      VisitRequest[]  @relation("VisitRequester")
   receivedVisits       VisitRequest[]  @relation("VisitOwner")
   emailVerifications   EmailVerification[]
+  savedSearches        SavedSearch[]
+  notifications        Notification[]
 
   @@map("users")
 }
@@ -70,6 +72,10 @@ model Listing {
   longitude   Float?
   description String   @default("")
   preferences String   @default("")
+  deposit     Int?
+  availableFrom DateTime? @map("available_from") @db.Timestamptz
+  furnishing  String   @default("")
+  houseRules  String[] @default([]) @map("house_rules")
   amenities   String[] @default([])
   images       String[]  @default([])
   isAvailable  Boolean   @default(true) @map("is_available")
@@ -154,6 +160,7 @@ model Room {
   recurringBills RecurringBill[]
   invites        RoomInvite[]
   chores         Chore[]
+  shoppingItems  ShoppingItem[]
 
   @@map("rooms")
 }
@@ -342,4 +349,47 @@ model MatchInsight {
 
   @@unique([user1Id, user2Id], map: "uq_match_insights_pair")
   @@map("match_insights")
+}
+
+model ShoppingItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  roomId    String   @map("room_id") @db.Uuid
+  title     String
+  addedBy   String   @map("added_by") @db.Uuid
+  isBought  Boolean  @default(false) @map("is_bought")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, isBought, createdAt(sort: Desc)], map: "idx_shopping_items_room")
+  @@map("shopping_items")
+}
+
+model SavedSearch {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  label     String
+  filters   Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)], map: "idx_saved_searches_user")
+  @@map("saved_searches")
+}
+
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  type      String
+  title     String
+  body      String   @default("")
+  link      String   @default("/")
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt(sort: Desc)], map: "idx_notifications_user")
+  @@map("notifications")
 }
