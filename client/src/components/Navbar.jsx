@@ -168,9 +168,6 @@ export default function Navbar() {
 
           {/* Right: Desktop Actions */}
           <div className="hidden md:flex items-center gap-2 shrink-0 relative">
-            <div className="hidden lg:block">
-              <InstallAppPrompt compact />
-            </div>
             {user && (
               <button
                 type="button"
@@ -611,6 +608,8 @@ export default function Navbar() {
           </div>
         </div>
       )}
+      {/* Sticky Floating Install Arrow Button */}
+      {!isChatThread && <InstallAppPrompt floating />}
       {/* Floating Back-to-Top Button */}
       {scrolled && !isChatThread && scrollPct > 20 && (
         <button

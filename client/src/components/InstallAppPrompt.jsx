@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 
-export default function InstallAppPrompt({ fullWidth = false, compact = false }) {
+export default function InstallAppPrompt({ fullWidth = false, compact = false, floating = false }) {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [showIosGuide, setShowIosGuide] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
 
   const isStandalone =
     typeof window !== "undefined" &&
@@ -23,7 +24,7 @@ export default function InstallAppPrompt({ fullWidth = false, compact = false })
     return () => window.removeEventListener("beforeinstallprompt", onBeforeInstall);
   }, []);
 
-  if (isStandalone) return null;
+  if (isStandalone || (floating && dismissed)) return null;
 
   const handleInstallClick = async () => {
     if (deferredPrompt) {
@@ -40,19 +41,62 @@ export default function InstallAppPrompt({ fullWidth = false, compact = false })
 
   return (
     <>
-      <button
-        type="button"
-        onClick={handleInstallClick}
-        className={`btn btn-p glow-pulse text-xs font-semibold rounded-full whitespace-nowrap ring-2 ring-rose-400/25 ${
-          fullWidth ? "w-full justify-center py-2.5 px-4 text-sm" : compact ? "py-1.5 px-3" : "py-2 px-4"
-        }`}
-      >
-        <span className="relative flex h-2 w-2" aria-hidden="true">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75" />
-          <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
-        </span>
-        <span>{compact ? "📲 Install" : "📲 Install App"}</span>
-      </button>
+      {floating ? (
+        <div className="fixed bottom-20 md:bottom-6 left-4 sm:left-6 z-40 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleInstallClick}
+            aria-label="Install Roomie Finder app"
+            title="Install App"
+            className="btn btn-p glow-pulse rounded-full py-2 px-3.5 text-xs font-semibold shadow-lg ring-2 ring-rose-400/30 flex items-center gap-1.5"
+          >
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className="animate-bounce"
+            >
+              <path d="M12 3v12" />
+              <path d="m7 10 5 5 5-5" />
+              <path d="M5 20h14" />
+            </svg>
+            <span>Install</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setDismissed(true)}
+            aria-label="Dismiss install button"
+            className="w-6 h-6 rounded-full flex items-center justify-center text-xs border shadow-sm cursor-pointer"
+            style={{
+              background: "var(--sur)",
+              color: "var(--tx2)",
+              borderColor: "var(--bdr)",
+            }}
+          >
+            ✕
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={handleInstallClick}
+          className={`btn btn-p glow-pulse text-xs font-semibold rounded-full whitespace-nowrap ring-2 ring-rose-400/25 ${
+            fullWidth ? "w-full justify-center py-2.5 px-4 text-sm" : compact ? "py-1.5 px-3" : "py-2 px-4"
+          }`}
+        >
+          <span className="relative flex h-2 w-2" aria-hidden="true">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75" />
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
+          </span>
+          <span>{compact ? "📲 Install" : "📲 Install App"}</span>
+        </button>
+      )}
 
       {showIosGuide && (
         <div
