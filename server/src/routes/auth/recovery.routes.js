@@ -5,7 +5,7 @@ import { z } from "zod";
 import { prisma } from "../../config/db.js";
 import { requireAuth } from "../../middleware/auth.js";
 import { asyncHandler, HttpError } from "../../middleware/errorHandler.js";
-import { authLimiter } from "../../middleware/rateLimit.js";
+import { authLimiter, otpVerifyLimiter } from "../../middleware/rateLimit.js";
 import {
   sendPasswordResetEmail,
   sendVerificationEmail,
@@ -140,7 +140,7 @@ router.post(
 router.post(
   "/verify-email",
   requireAuth,
-  authLimiter,
+  otpVerifyLimiter,
   asyncHandler(async (req, res) => {
     const code = String(req.body?.code || "").trim();
     if (!/^\d{6}$/.test(code)) {

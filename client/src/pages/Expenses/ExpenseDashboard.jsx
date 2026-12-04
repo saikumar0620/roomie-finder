@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -31,6 +31,7 @@ export default function ExpenseDashboard() {
   const [showJoinRoom, setShowJoinRoom] = useState(false);
   const [memberEmail, setMemberEmail] = useState('');
   const [showRoomQr, setShowRoomQr] = useState(false);
+  const handledInviteRef = useRef('');
 
   const { data: rooms = [], isLoading: isLoadingRooms } = useUserRooms(!!user);
   const { data: pendingInvites = [] } = usePendingInvites(!!user);
@@ -49,6 +50,8 @@ export default function ExpenseDashboard() {
   useEffect(() => {
     const inviteToken = searchParams.get('inviteToken');
     if (!user || !inviteToken) return;
+    if (handledInviteRef.current === `token:${inviteToken}`) return;
+    handledInviteRef.current = `token:${inviteToken}`;
 
     acceptInviteByToken(inviteToken)
       .then((res) => {
@@ -61,14 +64,17 @@ export default function ExpenseDashboard() {
         toast.error(err?.message || 'Could not accept invite link');
       })
       .finally(() => {
-        searchParams.delete('inviteToken');
-        setSearchParams(searchParams, { replace: true });
+        const next = new URLSearchParams(searchParams);
+        next.delete('inviteToken');
+        setSearchParams(next, { replace: true });
       });
   }, [user, searchParams, setSearchParams, queryClient]);
 
   useEffect(() => {
     const inviteCode = searchParams.get('inviteCode');
     if (!user || !inviteCode) return;
+    if (handledInviteRef.current === `code:${inviteCode}`) return;
+    handledInviteRef.current = `code:${inviteCode}`;
 
     joinRoomByCode(inviteCode)
       .then((room) => {
@@ -80,8 +86,9 @@ export default function ExpenseDashboard() {
         toast.error(err?.message || 'Could not join room with QR code');
       })
       .finally(() => {
-        searchParams.delete('inviteCode');
-        setSearchParams(searchParams, { replace: true });
+        const next = new URLSearchParams(searchParams);
+        next.delete('inviteCode');
+        setSearchParams(next, { replace: true });
       });
   }, [user, searchParams, setSearchParams, queryClient]);
 

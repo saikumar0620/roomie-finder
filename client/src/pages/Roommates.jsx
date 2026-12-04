@@ -44,8 +44,8 @@ export default function Roommates() {
     try {
       const convo = await getOrCreateConversation(user.$id, targetUserId, "general");
       navigate(prefill ? `/chat/${convo.$id}?prefill=${encodeURIComponent(prefill)}` : `/chat/${convo.$id}`);
-    } catch {
-      // Contact failed silently — user stays on page
+    } catch (err) {
+      toast.error(err?.message || "Could not start conversation");
     }
   };
 

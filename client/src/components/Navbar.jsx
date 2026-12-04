@@ -1,5 +1,6 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "../store/useAuthStore";
 import { useThemeStore } from "../store/useThemeStore";
 import { useUnreadCount } from "../hooks/useChatPresence";
@@ -9,6 +10,7 @@ export default function Navbar() {
   const { darkMode, toggleTheme } = useThemeStore();
   const unreadCount = useUnreadCount(!!user);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { pathname } = useLocation();
 
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -16,6 +18,7 @@ export default function Navbar() {
 
   const confirmLogout = async () => {
     await logoutUser();
+    queryClient.clear();
     setShowLogoutConfirm(false);
     setMobileMenuOpen(false);
     navigate("/login");

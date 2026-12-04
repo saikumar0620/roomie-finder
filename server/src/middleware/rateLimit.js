@@ -55,3 +55,11 @@ export const aiLimiter = createLimiter({
   limit: 30,
   message: "AI analysis limit reached. Please try again in a few minutes.",
 });
+
+// Strict OTP verification limit: 5 attempts per 15 minutes per user
+export const otpVerifyLimiter = createLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  keyGenerator: (req) => req.user?.id || ipKeyGenerator(req.ip || ""),
+  message: "Too many verification attempts. Please request a new code in 15 minutes.",
+});

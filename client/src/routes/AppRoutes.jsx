@@ -78,8 +78,22 @@ export default function AppRoutes() {
         }
       />
       <Route path="/listing/:id" element={<ListingDetails />} />
-      <Route path="/inbox" element={<Inbox />} />
-      <Route path="/chat/:id" element={<Chat />} />
+      <Route
+        path="/inbox"
+        element={
+          <ProtectedRoute>
+            <Inbox />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/chat/:id"
+        element={
+          <ProtectedRoute>
+            <Chat />
+          </ProtectedRoute>
+        }
+      />
       <Route
         path="/expenses"
         element={
