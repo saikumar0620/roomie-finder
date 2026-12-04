@@ -130,6 +130,22 @@ export default function Chat() {
           </div>
         </div>
 
+        {conversation?.listingId !== "general" && conversation?.listingIsAvailable === false && (
+          <div
+            className="px-5 py-2.5 text-xs sm:text-sm font-medium flex items-center gap-2"
+            style={{
+              background: "rgba(245, 158, 11, 0.12)",
+              color: "#b45309",
+              borderBottom: "1px solid rgba(245, 158, 11, 0.25)",
+            }}
+          >
+            <span>⚠️</span>
+            <span>
+              <strong>{conversation.listingTitle || "This room"}</strong> has been marked as rented and is no longer available.
+            </span>
+          </div>
+        )}
+
         {/* Messages */}
         <div style={{ flex: 1, overflowY: "auto", padding: "20px 24px", display: "flex", flexDirection: "column", gap: 12 }}>
           {messages.length === 0 && (

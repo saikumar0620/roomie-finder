@@ -63,7 +63,7 @@ router.get(
       prisma.conversation.findMany({
         where,
         include: {
-          listing: { select: { title: true } },
+          listing: { select: { title: true, isAvailable: true } },
           _count: {
             select: {
               messages: {
@@ -105,7 +105,7 @@ router.post(
           { user1Id: otherUserId, user2Id: req.user.id },
         ],
       },
-      include: { listing: { select: { title: true } } },
+      include: { listing: { select: { title: true, isAvailable: true } } },
     });
 
     if (!conversation) {
@@ -115,7 +115,7 @@ router.post(
           user1Id: req.user.id,
           user2Id: otherUserId,
         },
-        include: { listing: { select: { title: true } } },
+        include: { listing: { select: { title: true, isAvailable: true } } },
       });
     }
 

@@ -65,6 +65,7 @@ export const serializeConversation = (row) => ({
   user1Id: row.user1Id,
   user2Id: row.user2Id,
   listingTitle: row.listing?.title ?? null,
+  listingIsAvailable: row.listing?.isAvailable ?? null,
   unreadCount: row._count?.messages ?? 0,
   $createdAt: row.createdAt,
   $updatedAt: row.updatedAt,

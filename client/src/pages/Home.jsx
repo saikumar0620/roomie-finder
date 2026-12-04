@@ -32,14 +32,31 @@ export default function Home() {
   useEffect(() => {
     const publicSocket = getPublicSocket();
     const handleNewListing = (payload) => {
-      if (payload?.userId && payload.userId === user?.$id) return;
+      if (!payload) return;
+      if (payload.userId && payload.userId === user?.$id) return;
+      if (payload.isAvailable === false) return;
+      if (filters.minRent && Number(payload.rent) < Number(filters.minRent)) return;
+      if (filters.maxRent && Number(payload.rent) > Number(filters.maxRent)) return;
+      if (
+        filters.location &&
+        !String(payload.location || "")
+          .toLowerCase()
+          .includes(String(filters.location).trim().toLowerCase())
+      ) {
+        return;
+      }
+      if (filters.preferences && payload.preferences !== filters.preferences) return;
+      if (filters.amenities?.length) {
+        const listAmens = payload.amenities || [];
+        if (!filters.amenities.every((a) => listAmens.includes(a))) return;
+      }
       setNewListingsCount((c) => c + 1);
     };
     publicSocket.on("listing:created", handleNewListing);
     return () => {
       publicSocket.off("listing:created", handleNewListing);
     };
-  }, [user?.$id]);
+  }, [user?.$id, filters]);
 
   const handleShowNewListings = async () => {
     setNewListingsCount(0);

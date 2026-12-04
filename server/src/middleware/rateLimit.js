@@ -1,12 +1,13 @@
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { env } from "../config/env.js";
 
-function createLimiter({ windowMs, limit, message, skipInDev = false }) {
+function createLimiter({ windowMs, limit, message, skipInDev = false, keyGenerator }) {
   return rateLimit({
     windowMs,
     limit,
     standardHeaders: "draft-8",
     legacyHeaders: false,
+    ...(keyGenerator ? { keyGenerator } : {}),
     skip: () => skipInDev && env.nodeEnv !== "production",
     handler: (_req, res) => {
       res.status(429).json({ error: message });
@@ -22,10 +23,15 @@ export const globalLimiter = createLimiter({
   message: "Too many requests. Please slow down and try again shortly.",
 });
 
-// Strict brute-force protection for login/signup: 20 attempts per 15 minutes
+// Strict brute-force protection for login/signup: 20 attempts per 15 minutes per IP+email
 export const authLimiter = createLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 20,
+  keyGenerator: (req) => {
+    const ip = ipKeyGenerator(req.ip || "");
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    return email ? `${ip}:${email}` : ip;
+  },
   message: "Too many authentication attempts. Please try again in 15 minutes.",
 });
 

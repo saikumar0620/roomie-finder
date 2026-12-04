@@ -204,6 +204,11 @@ router.post(
       id: serialized.$id,
       title: serialized.title,
       userId: req.user.id,
+      rent: serialized.rent,
+      location: serialized.location,
+      preferences: serialized.preferences,
+      amenities: serialized.amenities,
+      isAvailable: serialized.isAvailable,
     });
     res.status(201).json({ listing: serialized });
   })
