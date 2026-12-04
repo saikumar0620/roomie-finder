@@ -166,6 +166,9 @@ router.delete(
       await tx.roomInvite.deleteMany({ where: { inviteeId: userId } });
       await tx.passwordReset.deleteMany({ where: { userId } });
       await tx.emailVerification.deleteMany({ where: { userId } });
+      await tx.matchInsight.deleteMany({
+        where: { OR: [{ user1Id: userId }, { user2Id: userId }] },
+      });
       await tx.user.delete({ where: { id: userId } });
     });
     res.clearCookie("token");

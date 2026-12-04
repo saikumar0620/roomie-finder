@@ -16,7 +16,11 @@ export const useMessages = (conversationId) => {
     if (!conversationId) return;
 
     const socket = getSocket();
-    socket.emit("join_conversation", conversationId);
+    const joinRoom = () => {
+      socket.emit("join_conversation", conversationId);
+    };
+    joinRoom();
+    socket.on("connect", joinRoom);
 
     const handleNewMessage = (newMessage) => {
       if (newMessage.conversationId !== conversationId) return;
@@ -34,6 +38,7 @@ export const useMessages = (conversationId) => {
     socket.on("new_message", handleNewMessage);
 
     return () => {
+      socket.off("connect", joinRoom);
       socket.emit("leave_conversation", conversationId);
       socket.off("new_message", handleNewMessage);
     };

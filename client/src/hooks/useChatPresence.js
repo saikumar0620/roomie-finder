@@ -104,6 +104,11 @@ export function useTypingIndicator(conversationId, currentUserId) {
 
     return () => {
       clearTimeout(remoteClearRef.current);
+      clearTimeout(stopTimerRef.current);
+      if (isTypingRef.current) {
+        isTypingRef.current = false;
+        socket.emit("stop_typing", { conversationId });
+      }
       setIsOtherTyping(false);
       socket.off("user_typing", handleTyping);
       socket.off("user_stop_typing", handleStopTyping);
