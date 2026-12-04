@@ -116,6 +116,7 @@ router.get(
     ]);
 
     const pagination = buildPaginationMeta({ page, limit, total });
+    res.set("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
     res.json({
       documents: rows.map(serializeListing),
       nextPage: pagination.nextPage,

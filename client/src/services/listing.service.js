@@ -28,6 +28,9 @@ export const createListing = async (listingData) => {
 export const getFilePreview = (filePath) => {
   if (!filePath) return "";
   if (filePath.startsWith("http://") || filePath.startsWith("https://")) {
+    if (filePath.includes("res.cloudinary.com") && filePath.includes("/image/upload/") && !filePath.includes("/image/upload/f_")) {
+      return filePath.replace("/image/upload/", "/image/upload/f_auto,q_auto,w_900/");
+    }
     return filePath;
   }
   return `${SERVER_URL}${filePath.startsWith("/") ? "" : "/"}${filePath}`;

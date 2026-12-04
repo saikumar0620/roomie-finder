@@ -56,6 +56,7 @@ export default function ImageCarousel({
               src={src}
               alt={`${alt} ${i + 1}`}
               loading={i === 0 ? "eager" : "lazy"}
+              decoding="async"
               className="w-full h-full object-cover shrink-0 select-none"
               draggable={false}
             />
