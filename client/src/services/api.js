@@ -40,6 +40,15 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    const reqUrl = error?.config?.url || "";
+    if (
+      error?.response?.status === 401 &&
+      getAuthToken() &&
+      !reqUrl.includes("/auth/login") &&
+      !reqUrl.includes("/auth/signup")
+    ) {
+      setAuthToken(null);
+    }
     const serverMessage = error?.response?.data?.error;
     if (serverMessage) {
       error.message = serverMessage;

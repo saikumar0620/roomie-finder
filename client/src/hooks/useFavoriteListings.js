@@ -17,7 +17,7 @@ export const useFavoriteListings = () => {
         } catch (error) {
           // If a listing is deleted, it throws a 404.
           // Clean up the orphaned favorite so it doesn't keep 404ing.
-          if (error?.code === 404) {
+          if ((error?.response?.status ?? error?.status ?? error?.code) === 404) {
             try {
               await removeFavorite(f.$id);
             } catch {

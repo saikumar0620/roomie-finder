@@ -181,12 +181,15 @@ router.patch(
     const { is_paid } = updateShareSchema.parse(req.body);
     const share = await prisma.expenseShare.findUnique({
       where: { id: req.params.shareId },
-      include: { expense: { select: { roomId: true } } },
+      include: { expense: { select: { roomId: true, createdBy: true } } },
     });
     if (!share) {
       throw new HttpError(404, "Expense share not found");
     }
     await assertRoomMember(share.expense.roomId, req.user.id);
+    if (share.userId !== req.user.id && share.expense.createdBy !== req.user.id) {
+      throw new HttpError(403, "Only the expense creator or share owner can update payment status");
+    }
 
     const updated = await prisma.expenseShare.update({
       where: { id: req.params.shareId },

@@ -34,6 +34,9 @@ export function errorHandler(err, _req, res, _next) {
     if (err.code === "P2023") {
       return res.status(400).json({ error: "Invalid ID format" });
     }
+    if (err.code === "P2003") {
+      return res.status(400).json({ error: "Referenced resource does not exist" });
+    }
   }
 
   if (

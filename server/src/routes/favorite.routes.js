@@ -43,6 +43,13 @@ router.post(
   "/",
   asyncHandler(async (req, res) => {
     const { listingId } = addFavoriteSchema.parse(req.body);
+    const listing = await prisma.listing.findUnique({
+      where: { id: listingId },
+      select: { id: true },
+    });
+    if (!listing) {
+      throw new HttpError(404, "Listing not found");
+    }
     const favorite = await prisma.favorite.upsert({
       where: {
         userId_listingId: {
