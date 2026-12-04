@@ -64,15 +64,31 @@ export default function CreateListing() {
 
   useEffect(() => {
     if (isEdit) {
-      getListingById(listingId).then(data => {
-        setForm({ title: data.title || "", rent: data.rent || "", location: data.location || "", description: data.description || "", preferences: data.preferences || "" });
-        setCoords({ latitude: data.latitude ?? null, longitude: data.longitude ?? null });
-        setAmenities(data.amenities ? data.amenities.split(",").map(a => a.trim()) : []);
-        setExistingImages(data.images || []);
-        if (data.isAvailable !== undefined) setIsAvailable(data.isAvailable);
-      });
+      getListingById(listingId)
+        .then((data) => {
+          if (user?.$id && data.userId !== user.$id) {
+            toast.error("You can only edit your own listings");
+            navigate("/profile", { replace: true });
+            return;
+          }
+          setForm({
+            title: data.title || "",
+            rent: data.rent ?? "",
+            location: data.location || "",
+            description: data.description || "",
+            preferences: data.preferences || "",
+          });
+          setCoords({ latitude: data.latitude ?? null, longitude: data.longitude ?? null });
+          setAmenities(data.amenities ? data.amenities.split(",").map((a) => a.trim()).filter(Boolean) : []);
+          setExistingImages(data.images || []);
+          if (data.isAvailable !== undefined) setIsAvailable(data.isAvailable);
+        })
+        .catch(() => {
+          toast.error("Listing not found");
+          navigate("/profile", { replace: true });
+        });
     }
-  }, [isEdit, listingId]);
+  }, [isEdit, listingId, user?.$id, navigate]);
 
   const set = (key) => (e) => setForm(f => ({ ...f, [key]: e.target.value }));
 

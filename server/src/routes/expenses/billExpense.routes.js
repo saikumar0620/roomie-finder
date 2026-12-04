@@ -210,6 +210,9 @@ router.delete(
       throw new HttpError(404, "Expense not found");
     }
     await assertRoomMember(expense.roomId, req.user.id);
+    if (expense.createdBy !== req.user.id) {
+      throw new HttpError(403, "Only the expense creator can delete this expense");
+    }
 
     const allSettled =
       expense.shares.length > 0 && expense.shares.every((s) => s.isPaid);

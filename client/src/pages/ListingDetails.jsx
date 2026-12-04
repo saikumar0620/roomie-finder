@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { getListingById, getFilePreview, reportListing, requestVisit, getListingAiInsights } from "../services/listing.service";
 import FavoriteButton from "../components/FavoriteButton";
@@ -112,8 +112,8 @@ export default function ListingDetails() {
     try {
       const convo = await getOrCreateConversation(user.$id, data.userId, data.$id);
       navigate(`/chat/${convo.$id}`);
-    } catch {
-      // Contact failed silently — user stays on page
+    } catch (err) {
+      toast.error(err?.message || "Could not start conversation");
     }
   };
 
@@ -126,7 +126,18 @@ export default function ListingDetails() {
     </div>
   );
 
-  if (!data) return null;
+  if (!data) return (
+    <div className="wrap py-16 text-center max-w-md mx-auto">
+      <div className="text-5xl mb-4">🏚️</div>
+      <h2 className="text-xl font-bold mb-2">Listing not found</h2>
+      <p className="text-sm mb-6" style={{ color: "var(--tx2)" }}>
+        This room may have been removed or the link is invalid.
+      </p>
+      <Link to="/" className="btn btn-p no-underline inline-flex">
+        Browse rooms
+      </Link>
+    </div>
+  );
 
   const images = (data.images || []).map((imgId) => getFilePreview(imgId).toString());
 

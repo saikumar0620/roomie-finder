@@ -60,21 +60,31 @@ export default function SplitForm({ roomId, members }) {
     const total = parseFloat(newExpenseTotal);
     const shares = [];
 
-    members.forEach(member => {
+    members.forEach((member, idx) => {
       let shareAmount = 0;
-      
+
       if (splitMethod === 'equal') {
-        shareAmount = total / members.length;
+        if (idx === members.length - 1) {
+          const prevSum = shares.reduce((sum, s) => sum + s.share_amount, 0);
+          shareAmount = total - prevSum;
+        } else {
+          shareAmount = total / members.length;
+        }
       } else if (splitMethod === 'custom_amount') {
         shareAmount = parseFloat(customShares[member.$id]) || 0;
       } else if (splitMethod === 'custom_percentage') {
-        const percent = parseFloat(customShares[member.$id]) || 0;
-        shareAmount = (percent / 100) * total;
+        if (idx === members.length - 1) {
+          const prevSum = shares.reduce((sum, s) => sum + s.share_amount, 0);
+          shareAmount = total - prevSum;
+        } else {
+          const percent = parseFloat(customShares[member.$id]) || 0;
+          shareAmount = (percent / 100) * total;
+        }
       }
 
       shares.push({
         user_id: member.$id,
-        share_amount: Math.round(shareAmount * 100) / 100, // Round to 2 decimals
+        share_amount: Math.max(0, Math.round(shareAmount * 100) / 100),
         is_paid: member.$id === user.$id // Creator's share is implicitly paid
       });
     });

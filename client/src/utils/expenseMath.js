@@ -78,15 +78,16 @@ export const optimizeSettlements = (balances, profilesMap) => {
     const creditor = creditors[j];
 
     const settledAmount = Math.min(debtor.amount, creditor.amount);
-    
+    const roundedAmount = Math.round(settledAmount * 100) / 100;
+
     // Safety check: Avoid zero-amount transactions
-    if (settledAmount > 0) {
+    if (roundedAmount >= 0.01) {
       transactions.push({
         from: debtor.id,
         fromName: profilesMap[debtor.id]?.name || 'Unknown User',
         to: creditor.id,
         toName: profilesMap[creditor.id]?.name || 'Unknown User',
-        amount: Math.round(settledAmount * 100) / 100,
+        amount: roundedAmount,
       });
     }
 
