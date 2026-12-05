@@ -2,7 +2,7 @@ import { env } from "../config/env.js";
 
 const GEMINI_TIMEOUT_MS = 10000;
 
-const FALLBACK_GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"];
+const FALLBACK_GEMINI_MODELS = ["gemini-3.8-flash", "gemini-2.5-flash"];
 
 function extractJsonText(rawText) {
   const cleaned = String(rawText || "").trim();
