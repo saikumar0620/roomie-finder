@@ -2,6 +2,8 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../../config/db.js";
 import { asyncHandler, HttpError } from "../../middleware/errorHandler.js";
+import { aiLimiter } from "../../middleware/rateLimit.js";
+import { parseReceiptImage } from "../../services/ai.service.js";
 import { buildPaginationMeta, parsePagination } from "../../utils/pagination.js";
 import { sendExpenseNotificationEmail } from "../../services/email.service.js";
 import {
@@ -222,6 +224,27 @@ router.delete(
 
     await prisma.expense.delete({ where: { id: req.params.expenseId } });
     res.json({ ok: true });
+  })
+);
+
+const scanReceiptSchema = z.object({
+  imageBase64: z.string().min(20),
+  mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]).optional().default("image/jpeg"),
+});
+
+router.post(
+  "/expenses/scan-receipt",
+  aiLimiter,
+  asyncHandler(async (req, res) => {
+    const { imageBase64, mimeType } = scanReceiptSchema.parse(req.body);
+    const receipt = await parseReceiptImage({ imageBase64, mimeType });
+    if (!receipt) {
+      throw new HttpError(
+        503,
+        "Could not read receipt with AI right now. Make sure GEMINI_API_KEY is configured and the bill total is clearly visible."
+      );
+    }
+    res.json({ receipt });
   })
 );
 

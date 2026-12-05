@@ -28,10 +28,22 @@ const AMENITY_ICONS = {
   Balcony: "🪴",
 };
 
+const GUEST_PREVIEW_KEY = "roomie_guest_viewed_ids";
+const GUEST_PREVIEW_LIMIT = 3;
+
+const getGuestViewedIds = () => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(GUEST_PREVIEW_KEY) || "[]");
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+};
+
 export default function ListingDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuthStore();
+  const { user, loading: authLoading } = useAuthStore();
   const [showReportModal, setShowReportModal] = useState(false);
   const [reportReason, setReportReason] = useState(REPORT_REASONS[0]);
   const [reportDetails, setReportDetails] = useState("");
@@ -157,6 +169,62 @@ export default function ListingDetails() {
       toast.error(err?.message || "Could not start conversation");
     }
   };
+
+  const guestViewedIds = !authLoading && !user ? getGuestViewedIds() : [];
+  const guestLimitReached =
+    !authLoading &&
+    !user &&
+    !!id &&
+    guestViewedIds.length >= GUEST_PREVIEW_LIMIT &&
+    !guestViewedIds.includes(id);
+
+  useEffect(() => {
+    if (authLoading || user || !id) return;
+    try {
+      const existing = getGuestViewedIds();
+      if (!existing.includes(id) && existing.length < GUEST_PREVIEW_LIMIT) {
+        localStorage.setItem(GUEST_PREVIEW_KEY, JSON.stringify([...existing, id]));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [authLoading, user, id]);
+
+  if (guestLimitReached) {
+    return (
+      <div className="wrap py-12 sm:py-16 flex justify-center">
+        <div className="auth-card fade-up text-center" style={{ maxWidth: 460 }}>
+          <div
+            className="w-12 h-12 rounded-2xl mx-auto mb-4 flex items-center justify-center text-white text-xl"
+            style={{
+              background: "linear-gradient(135deg, var(--p), var(--sec))",
+              boxShadow: "0 4px 16px var(--p-glow)",
+            }}
+          >
+            🔒
+          </div>
+          <span className="badge mb-3">Free Preview Limit (3/3)</span>
+          <h1 className="text-xl font-bold m-0 mb-2" style={{ color: "var(--tx)" }}>
+            Create a free account to keep exploring
+          </h1>
+          <p className="text-sm m-0 mb-6 leading-relaxed" style={{ color: "var(--tx2)" }}>
+            You&apos;ve viewed 3 rooms as a guest. Register or log in for free to unlock unlimited room details, AI Deal Check, and direct chat with owners.
+          </p>
+          <div className="flex flex-col gap-2.5">
+            <Link to="/signup" className="btn btn-p w-full justify-center no-underline py-2.5 text-sm">
+              Create Free Account
+            </Link>
+            <Link to="/login" className="btn btn-o w-full justify-center no-underline py-2.5 text-sm">
+              Login
+            </Link>
+            <Link to="/" className="btn btn-ghost w-full justify-center no-underline py-2 text-xs">
+              ← Back to Explore
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading) return (
     <div className="wrap" style={{ paddingTop: 40, paddingBottom: 60 }}>

@@ -1,9 +1,38 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useExpenseStore } from '../../../store/useExpenseStore';
 import { useCreateExpense } from '../../../hooks/useExpenses';
 import { useAuthStore } from '../../../store/useAuthStore';
+import { scanExpenseReceipt } from '../../../services/expense.service';
 import clsx from 'clsx';
 import toast from 'react-hot-toast';
+
+function compressImageToBase64(file, maxDim = 1200) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        const scale = maxDim / Math.max(width, height);
+        width = Math.round(width * scale);
+        height = Math.round(height * scale);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+      resolve(dataUrl.split(',')[1]);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Could not read image'));
+    };
+    img.src = url;
+  });
+}
 
 export default function SplitForm({ roomId, members }) {
   const { user } = useAuthStore();
@@ -18,6 +47,27 @@ export default function SplitForm({ roomId, members }) {
 
   const createExpenseMutation = useCreateExpense(roomId);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [scanningReceipt, setScanningReceipt] = useState(false);
+  const receiptInputRef = useRef(null);
+
+  const handleReceiptUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setScanningReceipt(true);
+    try {
+      const base64 = await compressImageToBase64(file);
+      const receipt = await scanExpenseReceipt(base64, 'image/jpeg');
+      if (receipt?.amount) setNewExpenseTotal(String(receipt.amount));
+      if (receipt?.category) setNewExpenseCategory(receipt.category);
+      if (receipt?.description) setNewExpenseDescription(receipt.description);
+      toast.success(receipt?.note || 'Receipt scanned! Review and split.');
+    } catch (err) {
+      toast.error(err?.message || 'Could not scan receipt');
+    } finally {
+      setScanningReceipt(false);
+    }
+  };
 
   // Validate shares based on the selected method
   const validateShares = () => {
@@ -122,7 +172,27 @@ export default function SplitForm({ roomId, members }) {
 
   return (
     <div className="card fade-up" style={{ padding: 24 }}>
-      <h3 className="section-title mb-6 text-xl">Add expense</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
+        <h3 className="section-title m-0 text-xl">Add expense</h3>
+        <div>
+          <input
+            ref={receiptInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={handleReceiptUpload}
+          />
+          <button
+            type="button"
+            disabled={scanningReceipt}
+            onClick={() => receiptInputRef.current?.click()}
+            className="btn btn-o text-xs py-1.5 px-3"
+          >
+            {scanningReceipt ? 'Scanning...' : '📸 Scan Bill (AI)'}
+          </button>
+        </div>
+      </div>
       
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

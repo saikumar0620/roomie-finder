@@ -1,8 +1,14 @@
 import { Router } from "express";
+import { z } from "zod";
 import { prisma } from "../../config/db.js";
 import { asyncHandler, HttpError } from "../../middleware/errorHandler.js";
+import { requireAuth } from "../../middleware/auth.js";
 import { aiLimiter } from "../../middleware/rateLimit.js";
-import { analyzeListingDeal } from "../../services/ai.service.js";
+import {
+  analyzeListingDeal,
+  parseNaturalSearchQuery,
+  generateListingDraft,
+} from "../../services/ai.service.js";
 
 const router = Router();
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -60,6 +66,65 @@ async function getLocalComps(listing) {
     maxRent: Math.max(...rents),
   };
 }
+
+const aiSearchSchema = z.object({
+  query: z.string().trim().min(2).max(240),
+});
+
+const aiDraftSchema = z.object({
+  location: z.string().trim().max(150).optional().default(""),
+  rent: z.union([z.string(), z.number()]).optional(),
+  furnishing: z.string().max(60).optional().default(""),
+  preferences: z.string().max(60).optional().default(""),
+  amenities: z.array(z.string()).optional().default([]),
+  houseRules: z.array(z.string()).optional().default([]),
+});
+
+router.post(
+  "/ai-search",
+  aiLimiter,
+  asyncHandler(async (req, res) => {
+    const { query } = aiSearchSchema.parse(req.body);
+    const result = await parseNaturalSearchQuery(query);
+    res.json(result);
+  })
+);
+
+router.post(
+  "/ai-draft",
+  requireAuth,
+  aiLimiter,
+  asyncHandler(async (req, res) => {
+    const input = aiDraftSchema.parse(req.body);
+    let localStats = null;
+
+    if (input.location) {
+      const cityPart = input.location.split(",")[0]?.trim();
+      if (cityPart) {
+        const comps = await prisma.listing.findMany({
+          where: {
+            isAvailable: true,
+            location: { contains: cityPart, mode: "insensitive" },
+          },
+          select: { rent: true },
+          take: 15,
+        });
+        if (comps.length > 0) {
+          const rents = comps.map((c) => c.rent);
+          localStats = {
+            sampleCount: rents.length,
+            avgRent: Math.round(rents.reduce((a, b) => a + b, 0) / rents.length),
+            minRent: Math.min(...rents),
+            maxRent: Math.max(...rents),
+          };
+        }
+      }
+    }
+
+    const draft = await generateListingDraft(input, localStats);
+    res.json({ draft });
+  })
+);
 
 router.get(
   "/:id/ai-insights",

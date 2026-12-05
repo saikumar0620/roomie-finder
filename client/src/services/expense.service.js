@@ -122,3 +122,8 @@ export const updateRoomNotice = async (roomId, noticeBoard) => {
   const { data } = await api.patch(`/rooms/${roomId}/notice`, noticeBoard);
   return data.room;
 };
+
+export const scanExpenseReceipt = async (imageBase64, mimeType = "image/jpeg") => {
+  const { data } = await api.post("/expenses/scan-receipt", { imageBase64, mimeType });
+  return data.receipt;
+};

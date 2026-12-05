@@ -1,8 +1,8 @@
 import { env } from "../config/env.js";
 
-const GEMINI_TIMEOUT_MS = 7000;
+const GEMINI_TIMEOUT_MS = 10000;
 
-async function callGeminiJson({ prompt, responseSchema }) {
+async function callGeminiJson({ prompt, responseSchema, parts }) {
   if (!env.gemini.apiKey) return null;
 
   const controller = new AbortController();
@@ -18,7 +18,7 @@ async function callGeminiJson({ prompt, responseSchema }) {
       headers: { "Content-Type": "application/json" },
       signal: controller.signal,
       body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        contents: [{ role: "user", parts: parts || [{ text: prompt }] }],
         generationConfig: {
           temperature: 0.35,
           responseMimeType: "application/json",
@@ -228,4 +228,302 @@ Return JSON with:
   }
 
   return fallbackListingDeal(listing, localStats);
+}
+
+const KNOWN_AMENITIES = [
+  "WiFi",
+  "AC",
+  "Gym",
+  "Parking",
+  "Attached Washroom",
+  "Washing Machine",
+  "Power Backup",
+  "Geyser",
+  "Balcony",
+];
+
+function parseAmountToken(raw) {
+  if (!raw) return null;
+  const cleaned = String(raw).toLowerCase().replace(/[,₹\s]/g, "");
+  if (cleaned.endsWith("k")) {
+    const num = parseFloat(cleaned.slice(0, -1));
+    return Number.isFinite(num) ? Math.round(num * 1000) : null;
+  }
+  const num = parseFloat(cleaned);
+  return Number.isFinite(num) ? Math.round(num) : null;
+}
+
+function fallbackNaturalSearch(query) {
+  const q = String(query || "").trim();
+  const lower = q.toLowerCase();
+
+  let minRent = "";
+  let maxRent = "";
+
+  const betweenMatch = lower.match(/(?:between|from)\s*(?:₹|rs\.?)?\s*([\d.,]+k?)\s*(?:and|to|-)\s*(?:₹|rs\.?)?\s*([\d.,]+k?)/i);
+  if (betweenMatch) {
+    const a = parseAmountToken(betweenMatch[1]);
+    const b = parseAmountToken(betweenMatch[2]);
+    if (a) minRent = String(a);
+    if (b) maxRent = String(b);
+  } else {
+    const underMatch = lower.match(/(?:under|below|max|upto|up to|less than|<)\s*(?:₹|rs\.?)?\s*([\d.,]+k?)/i);
+    if (underMatch) {
+      const val = parseAmountToken(underMatch[1]);
+      if (val) maxRent = String(val);
+    }
+    const aboveMatch = lower.match(/(?:above|over|min|minimum|at least|>)\s*(?:₹|rs\.?)?\s*([\d.,]+k?)/i);
+    if (aboveMatch) {
+      const val = parseAmountToken(aboveMatch[1]);
+      if (val) minRent = String(val);
+    }
+  }
+
+  let furnishing = "";
+  if (/\bfully\s*furnished\b/i.test(lower)) furnishing = "Fully Furnished";
+  else if (/\bsemi\s*-?\s*furnished\b/i.test(lower)) furnishing = "Semi Furnished";
+  else if (/\bunfurnished\b/i.test(lower)) furnishing = "Unfurnished";
+  else if (/\bfurnished\b/i.test(lower)) furnishing = "Fully Furnished";
+
+  let preferences = "";
+  if (/\bfemale|girls?|women\b/i.test(lower)) preferences = "female";
+  else if (/\bmale|boys?|men\b/i.test(lower)) preferences = "male";
+  else if (/\bcouple\b/i.test(lower)) preferences = "couple";
+  else if (/\bstudent\b/i.test(lower)) preferences = "student";
+  else if (/\bprofessional|working\b/i.test(lower)) preferences = "professional";
+
+  const amenities = KNOWN_AMENITIES.filter((a) => {
+    const key = a.toLowerCase();
+    if (key === "attached washroom") return /washroom|bathroom|attached/.test(lower);
+    if (key === "washing machine") return /washing|laundry/.test(lower);
+    if (key === "power backup") return /power\s*backup|inverter|dg/.test(lower);
+    return new RegExp(`\\b${key}\\b`, "i").test(lower);
+  });
+
+  let location = "";
+  const locMatch = q.match(/\b(?:in|near|around|at)\s+([a-zA-Z][a-zA-Z\s]{1,30}?)(?=\s+(?:with|under|below|above|for|and|furnished|semi|unfurnished|male|female)\b|$)/i);
+  if (locMatch) {
+    location = locMatch[1].trim();
+  }
+
+  const parts = [];
+  if (location) parts.push(`near ${location}`);
+  if (maxRent) parts.push(`under ₹${Number(maxRent).toLocaleString()}`);
+  if (minRent) parts.push(`above ₹${Number(minRent).toLocaleString()}`);
+  if (furnishing) parts.push(furnishing);
+  if (preferences) parts.push(`for ${preferences}`);
+  if (amenities.length) parts.push(`with ${amenities.join(", ")}`);
+
+  return {
+    filters: {
+      minRent,
+      maxRent,
+      location,
+      furnishing,
+      preferences,
+      amenities,
+    },
+    explanation: parts.length
+      ? `Filtered rooms ${parts.join(" · ")}`
+      : "Applied your search keywords to the room filters.",
+    source: "smart-local",
+  };
+}
+
+export async function parseNaturalSearchQuery(query) {
+  const cleanQuery = String(query || "").trim();
+  const prompt = `Convert this roommate/room search query into structured filter values for an Indian rental app.
+Query: "${cleanQuery}"
+
+Allowed furnishing values: "", "Fully Furnished", "Semi Furnished", "Unfurnished"
+Allowed preferences values: "", "male", "female", "couple", "student", "professional", "any"
+Allowed amenities values: ${JSON.stringify(KNOWN_AMENITIES)}
+
+Return JSON with:
+- minRent: string of integer INR (or "")
+- maxRent: string of integer INR (or "", note "12k" = "12000")
+- location: city or neighborhood name (or "")
+- furnishing: exact allowed value or ""
+- preferences: exact allowed value or ""
+- amenities: array of exact allowed amenity strings
+- explanation: short 1-sentence summary of what was applied.`;
+
+  const responseSchema = {
+    type: "OBJECT",
+    properties: {
+      minRent: { type: "STRING" },
+      maxRent: { type: "STRING" },
+      location: { type: "STRING" },
+      furnishing: { type: "STRING" },
+      preferences: { type: "STRING" },
+      amenities: { type: "ARRAY", items: { type: "STRING" } },
+      explanation: { type: "STRING" },
+    },
+    required: ["minRent", "maxRent", "location", "furnishing", "preferences", "amenities", "explanation"],
+  };
+
+  try {
+    const ai = await callGeminiJson({ prompt, responseSchema });
+    if (ai && typeof ai.explanation === "string") {
+      const validAmenities = (ai.amenities || []).filter((a) => KNOWN_AMENITIES.includes(a));
+      return {
+        filters: {
+          minRent: /^\d+$/.test(String(ai.minRent || "")) ? String(ai.minRent) : "",
+          maxRent: /^\d+$/.test(String(ai.maxRent || "")) ? String(ai.maxRent) : "",
+          location: String(ai.location || "").trim(),
+          furnishing: ["Fully Furnished", "Semi Furnished", "Unfurnished"].includes(ai.furnishing)
+            ? ai.furnishing
+            : "",
+          preferences: ["male", "female", "couple", "student", "professional", "any"].includes(ai.preferences)
+            ? ai.preferences
+            : "",
+          amenities: validAmenities,
+        },
+        explanation: ai.explanation,
+        source: "gemini",
+      };
+    }
+  } catch (err) {
+    console.warn("Gemini natural search fallback:", err.message);
+  }
+
+  return fallbackNaturalSearch(cleanQuery);
+}
+
+export async function parseReceiptImage({ imageBase64, mimeType }) {
+  const prompt = `Read this bill or receipt image and extract the expense details for a shared flat expense tracker.
+Allowed category values: "Rent", "Utilities", "Groceries", "Internet", "Other".
+Return JSON with:
+- amount: positive number (grand total paid)
+- category: one of the allowed categories
+- description: concise 2-6 word label (e.g. "BigBasket Groceries", "ACT Fibernet WiFi", "Electricity Bill")
+- note: brief 1-sentence confirmation of what was detected.`;
+
+  const responseSchema = {
+    type: "OBJECT",
+    properties: {
+      amount: { type: "NUMBER" },
+      category: { type: "STRING" },
+      description: { type: "STRING" },
+      note: { type: "STRING" },
+    },
+    required: ["amount", "category", "description", "note"],
+  };
+
+  const parts = [
+    { text: prompt },
+    {
+      inlineData: {
+        mimeType: mimeType || "image/jpeg",
+        data: imageBase64,
+      },
+    },
+  ];
+
+  const ai = await callGeminiJson({ prompt, responseSchema, parts });
+  if (!ai || !Number.isFinite(Number(ai.amount)) || Number(ai.amount) <= 0) {
+    return null;
+  }
+
+  const allowedCategories = ["Rent", "Utilities", "Groceries", "Internet", "Other"];
+  return {
+    amount: Math.round(Number(ai.amount) * 100) / 100,
+    category: allowedCategories.includes(ai.category) ? ai.category : "Other",
+    description: String(ai.description || "Shared Expense").slice(0, 120),
+    note: String(ai.note || "Receipt scanned with AI"),
+    source: "gemini",
+  };
+}
+
+function fallbackListingDraft(input, localStats) {
+  const loc = String(input.location || "Prime Area").trim();
+  const shortLoc = loc.split(",")[0].trim() || loc;
+  const furn = input.furnishing ? `${input.furnishing} ` : "";
+  const prefMap = {
+    male: "male flatmate",
+    female: "female flatmate",
+    couple: "couple",
+    student: "student",
+    professional: "working professional",
+  };
+  const prefText = prefMap[input.preferences] || "easy-going flatmate";
+  const amenitiesList = Array.isArray(input.amenities) ? input.amenities : [];
+  const rulesList = Array.isArray(input.houseRules) ? input.houseRules : [];
+
+  const title = `${furn}Room in ${shortLoc}${amenitiesList.includes("AC") ? " with AC" : ""}`.trim();
+
+  const lines = [
+    `Spacious ${furn.toLowerCase()}room available in ${loc}, ideal for a ${prefText}.`,
+  ];
+  if (amenitiesList.length > 0) {
+    lines.push(`Includes ${amenitiesList.join(", ")}.`);
+  }
+  if (rulesList.length > 0) {
+    lines.push(`House preferences: ${rulesList.join(", ")}.`);
+  }
+  lines.push("Well-connected neighborhood with daily essentials nearby. Message to schedule a visit!");
+
+  const suggestedMinRent = localStats?.minRent || Number(input.rent) || 8000;
+  const suggestedMaxRent = localStats?.maxRent || Number(input.rent) || 15000;
+  const pricingTip = localStats?.sampleCount
+    ? `Based on ${localStats.sampleCount} active listings near ${shortLoc}, rents average ₹${localStats.avgRent.toLocaleString()}/mo.`
+    : "Add photos and clear deposit details to attract faster inquiries.";
+
+  return {
+    title: title.slice(0, 100),
+    description: lines.join(" "),
+    suggestedMinRent,
+    suggestedMaxRent,
+    pricingTip,
+    source: "smart-local",
+  };
+}
+
+export async function generateListingDraft(input, localStats) {
+  const prompt = `Write a catchy, trustworthy rental room listing for Roomie Finder (India) and suggest a fair rent range.
+Details:
+- Location: ${input.location || "Not specified"}
+- Entered Rent: ${input.rent ? `₹${input.rent}/mo` : "Not entered yet"}
+- Furnishing: ${input.furnishing || "Not specified"}
+- Preference: ${input.preferences || "Any"}
+- Amenities: ${(input.amenities || []).join(", ") || "None specified"}
+- House Rules: ${(input.houseRules || []).join(", ") || "Standard"}
+- Local Market Stats: ${localStats ? `${localStats.sampleCount} rooms, avg ₹${localStats.avgRent}, range ₹${localStats.minRent}–₹${localStats.maxRent}` : "No local comps yet"}
+
+Return JSON with:
+- title: crisp 5-9 word title (no emojis, max 80 chars)
+- description: friendly, clear 2-3 sentence description highlighting location, amenities, and ideal roommate
+- suggestedMinRent: integer INR
+- suggestedMaxRent: integer INR
+- pricingTip: 1 concise sentence advising on rent/deposit competitiveness.`;
+
+  const responseSchema = {
+    type: "OBJECT",
+    properties: {
+      title: { type: "STRING" },
+      description: { type: "STRING" },
+      suggestedMinRent: { type: "INTEGER" },
+      suggestedMaxRent: { type: "INTEGER" },
+      pricingTip: { type: "STRING" },
+    },
+    required: ["title", "description", "suggestedMinRent", "suggestedMaxRent", "pricingTip"],
+  };
+
+  try {
+    const ai = await callGeminiJson({ prompt, responseSchema });
+    if (ai && ai.title && ai.description) {
+      return {
+        title: String(ai.title).slice(0, 100),
+        description: String(ai.description).slice(0, 1200),
+        suggestedMinRent: Number(ai.suggestedMinRent) || localStats?.minRent || 8000,
+        suggestedMaxRent: Number(ai.suggestedMaxRent) || localStats?.maxRent || 15000,
+        pricingTip: String(ai.pricingTip || ""),
+        source: "gemini",
+      };
+    }
+  } catch (err) {
+    console.warn("Gemini listing draft fallback:", err.message);
+  }
+
+  return fallbackListingDraft(input, localStats);
 }

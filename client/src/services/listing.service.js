@@ -71,6 +71,16 @@ export const getListingAiInsights = async (id) => {
   return data.insights;
 };
 
+export const aiSearchListings = async (query) => {
+  const { data } = await api.post("/listings/ai-search", { query });
+  return data;
+};
+
+export const generateListingDraft = async (payload) => {
+  const { data } = await api.post("/listings/ai-draft", payload);
+  return data.draft;
+};
+
 export const getMyVisits = async () => {
   const { data } = await api.get("/listings/visits/mine");
   return data;

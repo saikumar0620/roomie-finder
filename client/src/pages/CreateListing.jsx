@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { createListing, updateListing, getListingById, uploadImages, getFilePreview } from "../services/listing.service";
+import { createListing, updateListing, getListingById, uploadImages, getFilePreview, generateListingDraft } from "../services/listing.service";
 import { useAuthStore } from "../store/useAuthStore";
 import toast from "react-hot-toast";
 import { useNavigate, useParams } from "react-router-dom";
@@ -57,6 +57,45 @@ export default function CreateListing() {
   const [isAvailable, setIsAvailable] = useState(true);
   const [amenities, setAmenities] = useState([]);
   const [houseRules, setHouseRules] = useState([]);
+  const [aiDrafting, setAiDrafting] = useState(false);
+  const [rentEstimate, setRentEstimate] = useState(null);
+
+  const handleGenerateAiDraft = async () => {
+    if (!form.location.trim()) {
+      toast.error("Enter a location first so AI can tailor the listing and rent estimate");
+      return;
+    }
+    setAiDrafting(true);
+    try {
+      const draft = await generateListingDraft({
+        location: form.location,
+        rent: form.rent,
+        furnishing: form.furnishing,
+        preferences: form.preferences,
+        amenities,
+        houseRules,
+      });
+      if (draft?.title || draft?.description) {
+        setForm((f) => ({
+          ...f,
+          title: draft.title || f.title,
+          description: draft.description || f.description,
+        }));
+      }
+      if (draft?.suggestedMinRent && draft?.suggestedMaxRent) {
+        setRentEstimate({
+          min: draft.suggestedMinRent,
+          max: draft.suggestedMaxRent,
+          tip: draft.pricingTip,
+        });
+      }
+      toast.success("AI draft & rent estimate ready!");
+    } catch (err) {
+      toast.error(err?.message || "Could not generate AI draft right now");
+    } finally {
+      setAiDrafting(false);
+    }
+  };
   const [existingImages, setExistingImages] = useState([]);
   const [files, setFiles] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -286,6 +325,30 @@ export default function CreateListing() {
             </Field>
 
             <Field label="Description">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <span className="text-xs" style={{ color: "var(--tx2)" }}>
+                  Pick location &amp; amenities, then let AI draft your title, description &amp; rent range
+                </span>
+                <button
+                  type="button"
+                  onClick={handleGenerateAiDraft}
+                  disabled={aiDrafting}
+                  className="btn btn-o text-xs py-1.5 px-3"
+                >
+                  {aiDrafting ? "Writing..." : "✨ Write with AI"}
+                </button>
+              </div>
+              {rentEstimate && (
+                <div
+                  className="mb-2.5 p-3 rounded-xl text-xs border"
+                  style={{ background: "var(--p-l)", borderColor: "rgba(225,29,72,0.2)", color: "var(--tx)" }}
+                >
+                  <div className="font-semibold" style={{ color: "var(--p)" }}>
+                    💡 Suggested Rent: ₹{Number(rentEstimate.min).toLocaleString()} – ₹{Number(rentEstimate.max).toLocaleString()}/mo
+                  </div>
+                  {rentEstimate.tip && <div className="mt-0.5" style={{ color: "var(--tx2)" }}>{rentEstimate.tip}</div>}
+                </div>
+              )}
               <textarea className="inp" placeholder="Describe the room, amenities, house rules..." value={form.description} onChange={set("description")} rows={4} style={{ resize: "vertical", lineHeight: 1.6 }} />
             </Field>
 

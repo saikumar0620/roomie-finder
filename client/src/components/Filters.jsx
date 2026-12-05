@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import toast from "react-hot-toast";
 import LocationAutocomplete from "./LocationAutocomplete";
+import { aiSearchListings } from "../services/listing.service";
 
 const AMENITIES_LIST = [
   { id: "WiFi", icon: "📶" },
@@ -42,7 +43,43 @@ export default function Filters({
   const [amenities, setAmenities] = useState([]);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [mobileExpanded, setMobileExpanded] = useState(false);
+  const [aiQuery, setAiQuery] = useState("");
+  const [aiSearching, setAiSearching] = useState(false);
+  const [aiExplanation, setAiExplanation] = useState("");
   const locationWrapRef = useRef(null);
+
+  const handleAiSearch = async () => {
+    const trimmed = aiQuery.trim();
+    if (trimmed.length < 2) {
+      toast.error("Describe what you're looking for (e.g. Furnished room under 12k in Madhapur)");
+      return;
+    }
+    setAiSearching(true);
+    try {
+      const res = await aiSearchListings(trimmed);
+      const f = res?.filters || {};
+      setMinRent(f.minRent || "");
+      setMaxRent(f.maxRent || "");
+      setLocation(f.location || "");
+      setFurnishing(f.furnishing || "");
+      setPreferences(f.preferences || "");
+      setAmenities(Array.isArray(f.amenities) ? f.amenities : []);
+      setAiExplanation(res?.explanation || "AI filters applied");
+      onApply({
+        minRent: f.minRent || "",
+        maxRent: f.maxRent || "",
+        location: f.location || "",
+        furnishing: f.furnishing || "",
+        preferences: f.preferences || "",
+        amenities: Array.isArray(f.amenities) ? f.amenities : [],
+        verifiedOnly: verifiedOnly ? "true" : undefined,
+      });
+    } catch (err) {
+      toast.error(err?.message || "Could not run AI search right now");
+    } finally {
+      setAiSearching(false);
+    }
+  };
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -125,6 +162,50 @@ export default function Filters({
         boxShadow: "var(--sh2)",
       }}
     >
+      {/* Ask AI Natural-Language Search */}
+      <div className="mb-4 pb-4 border-b" style={{ borderColor: "var(--bdr)" }}>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <input
+            type="text"
+            className="inp flex-1 text-sm"
+            placeholder='✨ Ask AI: "Furnished room under 12k near Madhapur with WiFi"'
+            value={aiQuery}
+            onChange={(e) => setAiQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                handleAiSearch();
+              }
+            }}
+          />
+          <button
+            type="button"
+            onClick={handleAiSearch}
+            disabled={aiSearching}
+            className="btn btn-p text-xs sm:text-sm py-2.5 px-4 shrink-0 whitespace-nowrap"
+          >
+            {aiSearching ? "Thinking..." : "✨ AI Search"}
+          </button>
+        </div>
+        {aiExplanation && (
+          <div
+            className="mt-2 flex items-center justify-between gap-2 text-xs px-3 py-1.5 rounded-lg border"
+            style={{ background: "var(--p-l)", color: "var(--p)", borderColor: "rgba(225,29,72,0.2)" }}
+          >
+            <span>✨ {aiExplanation}</span>
+            <button
+              type="button"
+              onClick={() => setAiExplanation("")}
+              className="bg-transparent border-none cursor-pointer font-bold"
+              style={{ color: "var(--p)" }}
+              aria-label="Dismiss AI search summary"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+      </div>
+
       {/* Nearby Quick-Discovery Strip (logged-in users) */}
       {showNearMe && (
         <div
