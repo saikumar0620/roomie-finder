@@ -86,7 +86,7 @@ export default function ResetPassword() {
 
         <p style={{ textAlign: "center", marginTop: 24, fontSize: "0.875rem", color: "var(--tx2)" }}>
           <Link to="/login" style={{ color: "var(--p)", fontWeight: 500, textDecoration: "none" }}>
-            Back to Sign In
+            Back to Login
           </Link>
         </p>
       </div>

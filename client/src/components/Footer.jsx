@@ -191,7 +191,7 @@ export default function Footer() {
                 <>
                   <li>
                     <Link to="/login" onClick={scrollToTop} className="no-underline hover:underline" style={{ color: "var(--tx2)" }}>
-                      Sign In
+                      Login
                     </Link>
                   </li>
                   <li>

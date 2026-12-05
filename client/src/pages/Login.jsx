@@ -40,7 +40,7 @@ export default function Login() {
           }}>🏠</div>
           <h1 style={{ fontSize: "1.5rem", margin: 0 }}>Welcome back</h1>
           <p style={{ color: "var(--tx2)", fontSize: "0.875rem", marginTop: 6 }}>
-            Sign in to your account
+            Log in to your account
           </p>
         </div>
 
@@ -60,7 +60,7 @@ export default function Login() {
           </div>
 
           <button type="submit" className="btn btn-p" disabled={loading} style={{ marginTop: 8, width: "100%", padding: "12px" }}>
-            {loading ? "Signing in..." : "Sign In"}
+            {loading ? "Logging in..." : "Login"}
           </button>
         </form>
 

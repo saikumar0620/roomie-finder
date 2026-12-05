@@ -45,7 +45,7 @@ export default function ForgotPassword() {
               Check your inbox (and Spam folder) for the password reset link.
             </p>
             <Link to="/login" className="btn btn-p w-full justify-center no-underline">
-              Back to Sign In
+              Back to Login
             </Link>
           </div>
         ) : (
@@ -70,7 +70,7 @@ export default function ForgotPassword() {
         <p style={{ textAlign: "center", marginTop: 24, fontSize: "0.875rem", color: "var(--tx2)" }}>
           Remembered it?{" "}
           <Link to="/login" style={{ color: "var(--p)", fontWeight: 500, textDecoration: "none" }}>
-            Sign in
+            Login
           </Link>
         </p>
       </div>

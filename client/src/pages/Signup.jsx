@@ -61,7 +61,7 @@ export default function Signup() {
 
         <p style={{ textAlign: "center", marginTop: 24, fontSize: "0.875rem", color: "var(--tx2)" }}>
           Already have an account?{" "}
-          <Link to="/login" style={{ color: "var(--p)", fontWeight: 500, textDecoration: "none" }}>Sign in</Link>
+          <Link to="/login" style={{ color: "var(--p)", fontWeight: 500, textDecoration: "none" }}>Login</Link>
         </p>
       </div>
     </div>
