@@ -71,13 +71,15 @@ export default function Chat() {
   };
 
   return (
-    <div className="wrap" style={{ paddingTop: 24, paddingBottom: 24, maxWidth: 720 }}>
-      <div style={{
-        background: "var(--sur)", border: "1px solid var(--bdr)",
-        borderRadius: 20, boxShadow: "var(--sh2)",
-        display: "flex", flexDirection: "column",
-        height: "calc(100vh - 120px)",
-      }}>
+    <div className="wrap py-3 sm:py-6" style={{ maxWidth: 720 }}>
+      <div
+        className="h-[calc(100dvh-136px)] sm:h-[calc(100vh-120px)]"
+        style={{
+          background: "var(--sur)", border: "1px solid var(--bdr)",
+          borderRadius: 20, boxShadow: "var(--sh2)",
+          display: "flex", flexDirection: "column",
+        }}
+      >
         {/* Header */}
         <div style={{
           padding: "16px 24px",

@@ -6,28 +6,46 @@ export default function PullToRefresh() {
   const [pullPx, setPullPx] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const startYRef = useRef(null);
+  const startXRef = useRef(null);
   const pullingRef = useRef(false);
+  const pullPxRef = useRef(0);
+  const refreshingRef = useRef(false);
 
   useEffect(() => {
     const onTouchStart = (e) => {
-      if ((window.scrollY || 0) > 2 || refreshing) return;
+      if ((window.scrollY || 0) > 2 || refreshingRef.current) return;
       startYRef.current = e.touches[0]?.clientY ?? null;
+      startXRef.current = e.touches[0]?.clientX ?? null;
       pullingRef.current = false;
     };
 
     const onTouchMove = (e) => {
-      if (startYRef.current === null || refreshing) return;
+      if (startYRef.current === null || refreshingRef.current) return;
       if ((window.scrollY || 0) > 2) {
         startYRef.current = null;
+        startXRef.current = null;
+        pullPxRef.current = 0;
         setPullPx(0);
         return;
       }
       const currentY = e.touches[0]?.clientY ?? startYRef.current;
-      const diff = currentY - startYRef.current;
-      if (diff > 12) {
+      const currentX = e.touches[0]?.clientX ?? startXRef.current ?? 0;
+      const diffY = currentY - startYRef.current;
+      const diffX = Math.abs(currentX - (startXRef.current ?? currentX));
+
+      if (!pullingRef.current && diffX > Math.abs(diffY)) {
+        startYRef.current = null;
+        startXRef.current = null;
+        return;
+      }
+
+      if (diffY > 12) {
         pullingRef.current = true;
-        setPullPx(Math.min(diff * 0.55, 110));
+        const next = Math.min(diffY * 0.55, 110);
+        pullPxRef.current = next;
+        setPullPx(next);
       } else if (pullingRef.current) {
+        pullPxRef.current = 0;
         setPullPx(0);
       }
     };
@@ -35,16 +53,21 @@ export default function PullToRefresh() {
     const onTouchEnd = () => {
       if (!pullingRef.current) {
         startYRef.current = null;
+        startXRef.current = null;
         return;
       }
-      if (pullPx >= TRIGGER_PX) {
+      if (pullPxRef.current >= TRIGGER_PX) {
+        refreshingRef.current = true;
         setRefreshing(true);
+        pullPxRef.current = 56;
         setPullPx(56);
         window.location.reload();
       } else {
+        pullPxRef.current = 0;
         setPullPx(0);
       }
       startYRef.current = null;
+      startXRef.current = null;
       pullingRef.current = false;
     };
 
@@ -56,7 +79,7 @@ export default function PullToRefresh() {
       window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("touchend", onTouchEnd);
     };
-  }, [pullPx, refreshing]);
+  }, []);
 
   if (pullPx <= 0 && !refreshing) return null;
 

@@ -271,12 +271,14 @@ h1,h2,h3,h4,h5,h6 {
   transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
-.btn-p:hover::after {
-  transform: translateX(130%);
-}
-.btn-p:hover {
-  transform: translateY(-2px) scale(1.025);
-  box-shadow: 0 10px 24px var(--p-glow), 0 0 16px rgba(225,29,72,0.38);
+@media (hover: hover) {
+  .btn-p:hover::after {
+    transform: translateX(130%);
+  }
+  .btn-p:hover {
+    transform: translateY(-2px) scale(1.025);
+    box-shadow: 0 10px 24px var(--p-glow), 0 0 16px rgba(225,29,72,0.38);
+  }
 }
 .btn-p:disabled {
   opacity: 0.55;
@@ -289,11 +291,13 @@ h1,h2,h3,h4,h5,h6 {
   color: var(--tx2);
   border: 1.5px solid var(--bdr);
 }
-.btn-o:hover {
-  background: var(--p-l);
-  color: var(--p);
-  border-color: var(--p);
-  transform: scale(1.02);
+@media (hover: hover) {
+  .btn-o:hover {
+    background: var(--p-l);
+    color: var(--p);
+    border-color: var(--p);
+    transform: scale(1.02);
+  }
 }
 
 .btn-ghost {
@@ -302,9 +306,11 @@ h1,h2,h3,h4,h5,h6 {
   border: none;
   padding: 8px 12px;
 }
-.btn-ghost:hover {
-  background: var(--p-l);
-  color: var(--p);
+@media (hover: hover) {
+  .btn-ghost:hover {
+    background: var(--p-l);
+    color: var(--p);
+  }
 }
 
 /* ── Badge ───────────────────────────────────── */
@@ -428,12 +434,14 @@ h1,h2,h3,h4,h5,h6 {
   transition: all 0.3s var(--ease);
   cursor: default;
 }
-.tag:hover {
-  background: var(--p-l);
-  color: var(--p);
-  border-color: var(--p);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 10px var(--p-glow);
+@media (hover: hover) {
+  .tag:hover {
+    background: var(--p-l);
+    color: var(--p);
+    border-color: var(--p);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px var(--p-glow);
+  }
 }
 
 /* ── Micro-Interactions, Scroll Reveals & Page Transitions ── */

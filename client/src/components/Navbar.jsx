@@ -616,7 +616,7 @@ export default function Navbar() {
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           aria-label="Scroll to top"
-          className="modal-pop fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-40 w-10 h-10 rounded-full flex items-center justify-center border cursor-pointer shadow-lg transition-transform hover:-translate-y-1 active:scale-95"
+          className="modal-pop fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-4 sm:right-6 z-40 w-10 h-10 rounded-full flex items-center justify-center border cursor-pointer shadow-lg transition-transform hover:-translate-y-1 active:scale-95"
           style={{
             background: "var(--sur)",
             color: "var(--p)",
