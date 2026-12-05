@@ -2,15 +2,16 @@ import { env } from "../config/env.js";
 
 const GEMINI_TIMEOUT_MS = 10000;
 
-async function callGeminiJson({ prompt, responseSchema, parts }) {
+async function callGeminiJson({ prompt, responseSchema, parts, modelOverride }) {
   if (!env.gemini.apiKey) return null;
 
+  const model = modelOverride || env.gemini.model || "gemini-2.5-flash";
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
 
   try {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      env.gemini.model
+      model
     )}:generateContent?key=${encodeURIComponent(env.gemini.apiKey)}`;
 
     const res = await fetch(url, {
@@ -26,6 +27,16 @@ async function callGeminiJson({ prompt, responseSchema, parts }) {
         },
       }),
     });
+
+    if (res.status === 404 && model !== "gemini-2.5-flash") {
+      clearTimeout(timer);
+      return callGeminiJson({
+        prompt,
+        responseSchema,
+        parts,
+        modelOverride: "gemini-2.5-flash",
+      });
+    }
 
     if (!res.ok) {
       const errText = await res.text().catch(() => "");
@@ -391,6 +402,10 @@ Return JSON with:
 }
 
 export async function parseReceiptImage({ imageBase64, mimeType }) {
+  if (!env.gemini.apiKey) {
+    return { error: "AI receipt scanning is not configured yet (missing GEMINI_API_KEY on server)." };
+  }
+
   const prompt = `Read this bill or receipt image and extract the expense details for a shared flat expense tracker.
 Allowed category values: "Rent", "Utilities", "Groceries", "Internet", "Other".
 Return JSON with:
@@ -420,9 +435,16 @@ Return JSON with:
     },
   ];
 
-  const ai = await callGeminiJson({ prompt, responseSchema, parts });
+  let ai = null;
+  try {
+    ai = await callGeminiJson({ prompt, responseSchema, parts });
+  } catch (err) {
+    console.warn("Gemini receipt scan error:", err.message);
+    return { error: "Could not reach AI scanner right now. Please try again or enter the amount manually." };
+  }
+
   if (!ai || !Number.isFinite(Number(ai.amount)) || Number(ai.amount) <= 0) {
-    return null;
+    return { error: "Could not detect a clear bill total from this photo. Try a clearer, well-lit shot." };
   }
 
   const allowedCategories = ["Rent", "Utilities", "Groceries", "Internet", "Other"];

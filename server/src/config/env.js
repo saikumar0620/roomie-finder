@@ -18,7 +18,7 @@ export const env = {
   },
   gemini: {
     apiKey: (process.env.GEMINI_API_KEY || "").trim(),
-    model: (process.env.GEMINI_MODEL || "gemini-3.8-flash").trim(),
+    model: (process.env.GEMINI_MODEL || "gemini-2.5-flash").trim(),
   },
   email: {
     brevoApiKey: (process.env.BREVO_API_KEY || "").trim(),

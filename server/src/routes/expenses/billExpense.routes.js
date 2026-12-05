@@ -238,10 +238,10 @@ router.post(
   asyncHandler(async (req, res) => {
     const { imageBase64, mimeType } = scanReceiptSchema.parse(req.body);
     const receipt = await parseReceiptImage({ imageBase64, mimeType });
-    if (!receipt) {
+    if (!receipt || receipt.error) {
       throw new HttpError(
-        503,
-        "Could not read receipt with AI right now. Make sure GEMINI_API_KEY is configured and the bill total is clearly visible."
+        422,
+        receipt?.error || "Could not read receipt with AI. Please try a clearer photo."
       );
     }
     res.json({ receipt });

@@ -6,7 +6,7 @@ import { scanExpenseReceipt } from '../../../services/expense.service';
 import clsx from 'clsx';
 import toast from 'react-hot-toast';
 
-function compressImageToBase64(file, maxDim = 1200) {
+function compressImageToBase64(file, maxDim = 1024) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
@@ -22,9 +22,18 @@ function compressImageToBase64(file, maxDim = 1200) {
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        reject(new Error('Could not process image'));
+        return;
+      }
       ctx.drawImage(img, 0, 0, width, height);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
-      resolve(dataUrl.split(',')[1]);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+      const base64 = dataUrl.split(',')[1];
+      if (!base64) {
+        reject(new Error('Could not encode image'));
+        return;
+      }
+      resolve(base64);
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
