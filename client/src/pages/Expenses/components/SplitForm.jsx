@@ -188,7 +188,6 @@ export default function SplitForm({ roomId, members }) {
             ref={receiptInputRef}
             type="file"
             accept="image/*"
-            capture="environment"
             className="hidden"
             onChange={handleReceiptUpload}
           />
@@ -198,7 +197,7 @@ export default function SplitForm({ roomId, members }) {
             onClick={() => receiptInputRef.current?.click()}
             className="btn btn-o text-xs py-1.5 px-3"
           >
-            {scanningReceipt ? 'Scanning...' : '📸 Scan Bill (AI)'}
+            {scanningReceipt ? 'Scanning...' : '📸 Upload / Scan Bill (AI)'}
           </button>
         </div>
       </div>
