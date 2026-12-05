@@ -2,10 +2,16 @@ import { env } from "../config/env.js";
 
 const GEMINI_TIMEOUT_MS = 10000;
 
-async function callGeminiJson({ prompt, responseSchema, parts, modelOverride, timeoutMs = GEMINI_TIMEOUT_MS }) {
-  if (!env.gemini.apiKey) return null;
+const FALLBACK_GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"];
 
-  const model = modelOverride || env.gemini.model || "gemini-2.5-flash";
+function extractJsonText(rawText) {
+  const cleaned = String(rawText || "").trim();
+  const fenced = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = fenced ? fenced[1].trim() : cleaned;
+  return JSON.parse(candidate);
+}
+
+async function callGeminiOnce({ prompt, responseSchema, parts, model, timeoutMs, includeSchema = true }) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -14,43 +20,82 @@ async function callGeminiJson({ prompt, responseSchema, parts, modelOverride, ti
       model
     )}:generateContent?key=${encodeURIComponent(env.gemini.apiKey)}`;
 
+    const generationConfig = {
+      temperature: 0.35,
+      responseMimeType: "application/json",
+    };
+    if (includeSchema && responseSchema) {
+      generationConfig.responseSchema = responseSchema;
+    }
+
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       signal: controller.signal,
       body: JSON.stringify({
         contents: [{ role: "user", parts: parts || [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.35,
-          responseMimeType: "application/json",
-          responseSchema,
-        },
+        generationConfig,
       }),
     });
 
-    if (res.status === 404 && model !== "gemini-2.5-flash") {
-      clearTimeout(timer);
-      return callGeminiJson({
-        prompt,
-        responseSchema,
-        parts,
-        modelOverride: "gemini-2.5-flash",
-        timeoutMs,
-      });
-    }
-
     if (!res.ok) {
       const errText = await res.text().catch(() => "");
-      throw new Error(`Gemini API ${res.status}: ${errText.slice(0, 180)}`);
+      const err = new Error(`Gemini API ${res.status} (${model}): ${errText.slice(0, 220)}`);
+      err.status = res.status;
+      throw err;
     }
 
     const payload = await res.json();
     const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!rawText) return null;
-    return JSON.parse(rawText);
+    return extractJsonText(rawText);
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function callGeminiJson({ prompt, responseSchema, parts, timeoutMs = GEMINI_TIMEOUT_MS }) {
+  if (!env.gemini.apiKey) return null;
+
+  const candidates = Array.from(
+    new Set([env.gemini.model, ...FALLBACK_GEMINI_MODELS].filter(Boolean))
+  );
+
+  let lastErr = null;
+  for (const model of candidates) {
+    try {
+      return await callGeminiOnce({
+        prompt,
+        responseSchema,
+        parts,
+        model,
+        timeoutMs,
+        includeSchema: true,
+      });
+    } catch (err) {
+      lastErr = err;
+      if (err?.status === 400 && responseSchema) {
+        try {
+          return await callGeminiOnce({
+            prompt,
+            responseSchema: null,
+            parts,
+            model,
+            timeoutMs,
+            includeSchema: false,
+          });
+        } catch (retryErr) {
+          lastErr = retryErr;
+        }
+      }
+      if (lastErr?.status === 404 || lastErr?.status === 400) {
+        continue;
+      }
+      throw lastErr;
+    }
+  }
+
+  throw lastErr || new Error("Gemini request failed");
 }
 
 const TRAIT_GROUPS = [
@@ -452,7 +497,7 @@ Return JSON with:
       return { error: "AI scanner quota/rate limit reached. Please wait a minute and try again." };
     }
     if (msg.includes("API 404") || msg.includes("API 400")) {
-      return { error: "AI model rejected the image request. Check GEMINI_MODEL on the server." };
+      return { error: `AI model error: ${msg}` };
     }
     return { error: "Could not reach AI scanner right now. Please try again or enter the amount manually." };
   }
