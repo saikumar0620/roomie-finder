@@ -2,12 +2,12 @@ import { env } from "../config/env.js";
 
 const GEMINI_TIMEOUT_MS = 10000;
 
-async function callGeminiJson({ prompt, responseSchema, parts, modelOverride }) {
+async function callGeminiJson({ prompt, responseSchema, parts, modelOverride, timeoutMs = GEMINI_TIMEOUT_MS }) {
   if (!env.gemini.apiKey) return null;
 
   const model = modelOverride || env.gemini.model || "gemini-2.5-flash";
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
@@ -35,6 +35,7 @@ async function callGeminiJson({ prompt, responseSchema, parts, modelOverride }) 
         responseSchema,
         parts,
         modelOverride: "gemini-2.5-flash",
+        timeoutMs,
       });
     }
 
@@ -437,9 +438,22 @@ Return JSON with:
 
   let ai = null;
   try {
-    ai = await callGeminiJson({ prompt, responseSchema, parts });
+    ai = await callGeminiJson({ prompt, responseSchema, parts, timeoutMs: 25000 });
   } catch (err) {
     console.warn("Gemini receipt scan error:", err.message);
+    const msg = String(err?.message || "");
+    if (err?.name === "AbortError" || msg.toLowerCase().includes("abort")) {
+      return { error: "AI scanner timed out. Please try again with a clearer photo." };
+    }
+    if (msg.includes("API 401") || msg.includes("API 403")) {
+      return { error: "Server GEMINI_API_KEY is invalid or lacks Gemini API permission." };
+    }
+    if (msg.includes("API 429")) {
+      return { error: "AI scanner quota/rate limit reached. Please wait a minute and try again." };
+    }
+    if (msg.includes("API 404") || msg.includes("API 400")) {
+      return { error: "AI model rejected the image request. Check GEMINI_MODEL on the server." };
+    }
     return { error: "Could not reach AI scanner right now. Please try again or enter the amount manually." };
   }
 
