@@ -73,13 +73,6 @@ export default function Footer() {
             >
               {darkMode ? "☀️ Light Mode" : "🌙 Dark Mode"}
             </button>
-            <button
-              type="button"
-              onClick={scrollToTop}
-              className="btn btn-p text-xs py-1.5 px-3.5"
-            >
-              ↑ Top
-            </button>
           </div>
         </div>
 

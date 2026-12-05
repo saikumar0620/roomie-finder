@@ -8,6 +8,14 @@ import { getNotifications, markAllNotificationsRead, markNotificationRead } from
 import { getSocket } from "../services/socket";
 import InstallAppPrompt from "./InstallAppPrompt";
 
+const LoginDoorIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+    <polyline points="10 17 15 12 10 7" />
+    <line x1="15" y1="12" x2="3" y2="12" />
+  </svg>
+);
+
 export default function Navbar() {
   const { user, loading, logoutUser } = useAuthStore();
   const { darkMode, toggleTheme } = useThemeStore();
@@ -91,7 +99,11 @@ export default function Navbar() {
     : [
         { to: "/", label: "Explore", icon: "🏠" },
         { to: "/roommates", label: "Roomies", icon: "👥" },
-        { to: "/login", label: "Login", icon: "🔐" },
+        {
+          to: "/login",
+          label: "Login",
+          icon: <LoginDoorIcon size={18} />,
+        },
         {
           to: "/signup",
           label: "Join",
@@ -256,10 +268,11 @@ export default function Navbar() {
               <>
                 <Link
                   to="/login"
-                  className="btn btn-ghost no-underline text-sm"
+                  className="btn btn-ghost no-underline text-sm inline-flex items-center gap-1.5"
                   style={{ padding: "8px 14px" }}
                 >
-                  Login
+                  <LoginDoorIcon size={15} />
+                  <span>Login</span>
                 </Link>
                 <Link
                   to="/signup"
@@ -278,10 +291,11 @@ export default function Navbar() {
               <Link
                 to="/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="btn btn-p no-underline text-xs font-semibold whitespace-nowrap"
+                className="btn btn-p no-underline text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1"
                 style={{ padding: "7px 12px", borderRadius: 10 }}
               >
-                Login
+                <LoginDoorIcon size={14} />
+                <span>Login</span>
               </Link>
             )}
             {!loading && user && (
